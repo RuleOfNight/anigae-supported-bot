@@ -84,6 +84,15 @@ async def get_last_monday_berlin_time_from_current_time_in_unix():
     return int(last_monday_1am.timestamp())
 
 
+def get_breach_waiver_week_start(now=None):
+    # Breach closes Monday 16:00 UTC; donation debit runs Tuesday 01:00 UTC.
+    now = now or datetime.now(timezone.utc)
+    monday = (now - timedelta(days=now.weekday())).replace(hour=1, minute=0, second=0, microsecond=0)
+    if now >= monday + timedelta(days=1):
+        monday += timedelta(days=7)
+    return int(monday.timestamp())
+
+
 async def get_current_month_start_unix(old_interval=None):
     now = datetime.now(timezone.utc)
     if old_interval is None:

@@ -57,11 +57,21 @@ async def weekly_guild():
         waived = await guilds.get_breach_manual_waivers(guild_doc["guild_id"], week_start)
         if waived is None:
             waived = await wd.get_weekly_waivers(channel_id, week_start) if channel_id else set()
-        await guilds.update_donations_weekly_automated(guild_doc["guild_id"], waived)
+        await guilds.update_donations_weekly_automated(guild_doc["guild_id"], waived, week_start)
 
 
 async def daily_update():
     await players.decrement_all_premium_days()
+
+
+def format_weekly_donation_member(member, threshold, waived=False):
+    ping = f"<@{member['guild_member_id']}>" if member.get("guild_member_id") else f"**{member['guild_member_name']}**"
+    balance = member.get("donations", 0)
+    if waived:
+        return f"✅ {ping} — miễn nhờ Breach"
+    if balance >= threshold:
+        return f"✅ {ping} — đã đóng trước"
+    return f"❌ {ping} — **{max(0, balance):,}/{threshold:,}**"
 
 
 async def weekly_donation_check():
@@ -101,13 +111,9 @@ async def weekly_donation_check():
         needs_payment = [m for m in members if m["guild_member_name"] not in covered_set]
 
         lines = []
-        for member in covered:
-            ping = f"<@{member['guild_member_id']}>" if member.get("guild_member_id") else f"**{member['guild_member_name']}**"
-            reason = "miễn nhờ Breach" if member["guild_member_name"] in waived_set else "đã đóng trước"
-            lines.append(f"✅ {ping} — {reason}")
-        for member in needs_payment:
-            ping = f"<@{member['guild_member_id']}>" if member.get("guild_member_id") else f"**{member['guild_member_name']}**"
-            lines.append(f"❌ {ping} — cần đóng tuần này")
+        for member in covered + needs_payment:
+            threshold = guild_doc.get("guild_threshold_2", 0) if member.get("guild_member_id") in threshold_members else guild_doc.get("guild_threshold", 0)
+            lines.append(format_weekly_donation_member(member, threshold, member["guild_member_name"] in waived_set))
 
         week_start_dt = datetime.fromtimestamp(week_start, tz=timezone.utc)
         week_end_dt = week_start_dt + timedelta(days=6)
@@ -115,11 +121,18 @@ async def weekly_donation_check():
 
         mode = await guilds.get_breach_manual_mode(guild_id, week_start)
         breach_note = "🚫 **Tuần này không có Breach.**\n\n" if mode == "no_breach" else ""
-        msg = (
+        header = (
             f"📋 **Donate clan tuần {week_label}**\n\n"
             + breach_note
-            + "\n".join(lines)
-            + f"\n\nKhông cần đóng: **{len(covered)}/{len(members)}**"
+        )
+        footer = (
+            f"\n\nKhông cần đóng: **{len(covered)}/{len(members)}**"
             + f" | Cần đóng: **{len(needs_payment)}**"
         )
-        await channel.send(msg)
+        msg = header
+        for line in lines:
+            if len(msg) + len(line) + len(footer) + 1 > 2000:
+                await channel.send(msg)
+                msg = header
+            msg += line + "\n"
+        await channel.send(msg + footer)

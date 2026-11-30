@@ -283,7 +283,7 @@ async def get_guild_member_balance(player_name: str) -> int:
         {"guild_member.$": 1}
     )
     if matching_guild and "guild_member" in matching_guild and len(matching_guild["guild_member"]) > 0:
-        return matching_guild["guild_member"][0].get("guild_member_donation", 0)
+        return matching_guild["guild_member"][0].get("donations", 0)
     return 0
 
 
@@ -373,14 +373,18 @@ async def update_donation_by_donation_id_manually(donation_id, new_amount, guild
     return "no changes"
 
 
-async def update_donations_weekly_automated(guild_id=None, waived_player_names=()):
+async def update_donations_weekly_automated(guild_id=None, waived_player_names=(), week_start=None):
     guilds_collection = get_guilds_collection()
     query = {"guild_reset": "weekly"}
     if guild_id is not None:
         query["guild_id"] = guild_id
+    if week_start is None:
+        week_start = await time_calculations.get_last_monday_berlin_time_from_current_time_in_unix()
+    query["$or"] = [{"last_weekly_donation_reset": {"$exists": False}},
+                    {"last_weekly_donation_reset": {"$lt": week_start}}]
     waived_player_names = list(waived_player_names)
     await guilds_collection.update_many(query,
-                                        [{"$set": {"guild_member": {"$map": {"input": "$guild_member",
+                                        [{"$set": {"last_weekly_donation_reset": week_start, "guild_member": {"$map": {"input": "$guild_member",
                                                                              "as": "member",
                                                                              "in": {"$let": {"vars": {"is_threshold_2": {"$in": ["$$member.guild_member_id", {"$ifNull": ["$threshold_members", []]}]},
                                                                                                       "threshold_value": {"$cond": [
@@ -388,7 +392,7 @@ async def update_donations_weekly_automated(guild_id=None, waived_player_names=(
                                                                                                           0,
                                                                                                           {"$cond": [{"$in": ["$$member.guild_member_id", {"$ifNull": ["$threshold_members", []]}]}, "$guild_threshold_2", "$guild_threshold"]}
                                                                                                       ]}},
-                                                                                             "in": {"$mergeObjects": ["$$member", {"donations": {"$cond": [{"$eq": [{"$ifNull": ["$guild_advanced_donation", True]}, True]},
+                                                                                             "in": {"$mergeObjects": ["$$member", {"donations": {"$cond": [{"$or": [{"$eq": ["$$threshold_value", 0]}, {"$eq": [{"$ifNull": ["$guild_advanced_donation", True]}, True]}]},
                                                                                                                                                            {"$subtract": [{"$ifNull": ["$$member.donations", 0]},"$$threshold_value"]},
                                                                                                                                                            {"$cond": [{"$gte": [{"$ifNull": ["$$member.donations", 0]}, "$$threshold_value"]}, 0,
                                                                                                                                                                        {"$subtract": [{"$ifNull": ["$$member.donations", 0]}, "$$threshold_value"]}]}]}}]}}}}}}}])

@@ -1,6 +1,6 @@
 import time
 from db_methods.general import get_guilds_collection
-from misc.time_calculations import get_last_monday_berlin_time_from_current_time_in_unix
+from misc.time_calculations import get_last_monday_berlin_time_from_current_time_in_unix, get_breach_waiver_week_start
 
 _collection = None
 WEEK_SECONDS = 604800
@@ -88,7 +88,7 @@ async def grant_next_week_waiver(
     """
     now = int(time.time())
     current_week_start = await get_last_monday_berlin_time_from_current_time_in_unix()
-    next_week_start = current_week_start + WEEK_SECONDS
+    next_week_start = get_breach_waiver_week_start()
     waiver_until = next_week_start + WEEK_SECONDS
     waiver_key = f"{source}:{channel_id}:{next_week_start}:{player_name.casefold()}"
 

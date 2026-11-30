@@ -1,11 +1,10 @@
 import asyncio
 import math
-import time
 
 import discord
 
 from db_methods import guilds
-from misc.time_calculations import get_last_monday_berlin_time_from_current_time_in_unix
+from misc.time_calculations import get_breach_waiver_week_start
 
 
 AUTHORIZED_BREACH_REVIEWERS = {703335523925753903, 634761405299556352, 798523920747724800}
@@ -31,8 +30,7 @@ async def load_breach_members(guild: discord.Guild) -> list[dict]:
 
 
 async def get_next_breach_week_start() -> int:
-    week_start = await get_last_monday_berlin_time_from_current_time_in_unix()
-    return week_start if time.time() < week_start + 86400 else week_start + 604800
+    return get_breach_waiver_week_start()
 
 
 async def load_saved_qualified(guild_id: int, members: list[dict]) -> set | None:
