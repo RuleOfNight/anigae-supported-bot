@@ -13,7 +13,7 @@ from PIL import Image
 from discord.components import _component_factory
 from discord.ext import commands
 
-from Commands import breach_battle_image, breach_simulator
+from Commands import breach_battle_image, breach_battle_styles, breach_simulator
 from db_methods import cards
 
 
@@ -58,13 +58,19 @@ class FakeCollection:
 class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.saved = {"phase": "Enraged"}
-        self.downloads = []
+        self.downloads, self.banners = [], {}
+
+        async def choose(user_id, _, style):
+            self.banners[user_id] = style
         for target in (
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
             patch.object(breach_simulator, "FRAME_SECONDS", 0),
             patch.object(breach_simulator, "uploaded_banner", lambda _: "https://cdn.example.com/banner.jpg"),
             patch.object(breach_simulator, "download_pictures", self.download),
+            patch.object(breach_simulator.players, "get_breach_banner", AsyncMock(side_effect=lambda user: self.banners.get(user))),
+            patch.object(breach_simulator.players, "set_breach_banner", choose),
+            patch.dict(breach_simulator._previews, clear=True),
         ):
             target.start()
             self.addCleanup(target.stop)
@@ -167,18 +173,65 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         slot = {"name": "Kasuka Heiwajima (Yuuhei Hanejima)", "element": "Void", "talent": "Atmospheric Acceleration", "label": "UR A5 H"}
         for size in range(1, 5):
             pictures = [picture.getvalue(), b"broken", None, b""][:size] + [None]
-            blade = breach_battle_image.draw_blade_banner([slot] * size, slot, pictures)
-            self.assertEqual(Image.open(blade).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
+            for key, (_, draw) in breach_battle_styles.STYLES.items():
+                if key != "panels":  # small teams make that one narrower
+                    drawn = Image.open(draw([slot] * size, slot, pictures))
+                    self.assertEqual(drawn.size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT), key)
             banner = breach_battle_image.draw_banner([slot] * size, slot, pictures)
             width, height = Image.open(banner).size
             self.assertEqual(height, breach_battle_image.HEIGHT)
             self.assertEqual(width == breach_battle_image.WIDTH, size >= 2)
 
-    async def test_both_banners_are_used_equally(self):
-        with patch.object(breach_battle_image, "draw_banner", lambda *_: "panels"), \
-                patch.object(breach_battle_image, "draw_blade_banner", lambda *_: "blade"):
-            drawn = [await breach_battle_image.build_banner([{}, {}], []) for _ in range(400)]
-        self.assertTrue(130 < drawn.count("blade") < 270)
+    async def test_banner_setting_decides_the_style(self):
+        drawn = {key: (label, lambda *_, key=key: key) for key, (label, _) in breach_battle_styles.STYLES.items()}
+        with patch.object(breach_battle_styles, "STYLES", drawn):
+            async def styles(setting, times):
+                return {await breach_battle_styles.build_banner([{}, {}], [], setting) for _ in range(times)}
+            for key in drawn:
+                self.assertEqual(await styles(key, 3), {key})
+            self.assertEqual(await styles("default", 60), {"panels", "blade"})
+            self.assertEqual(await styles("removed style", 60), {"panels", "blade"})
+            self.assertEqual(await styles("any", 300), set(drawn))
+
+    async def test_battle_uses_the_setting_of_its_caller(self):
+        self.banners[7] = "lake"
+        with patch.object(breach_simulator, "build_banner", AsyncMock(return_value=io.BytesIO(PICTURE))) as build:
+            await self.run_command("A3 Kanade")
+            self.assertEqual(build.call_args.args[2], "lake")
+            self.banners = {8: "ink"}  # someone else's choice
+            await self.run_command("A3 Kanade")
+            self.assertEqual(build.call_args.args[2], "default")
+
+    async def test_anyone_can_change_their_own_banner(self):
+        await self.run_command("A3 Kanade")
+        ids = [item.custom_id for item in self.last_view.walk_children() if isinstance(item, discord.ui.Button)]
+        self.assertEqual(ids, ["breach_banner_setting"])  # still there when the battle is over
+        press = SimpleNamespace(user=SimpleNamespace(id=9, name="other"), response=AsyncMock(), followup=AsyncMock(),
+                                edit_original_response=AsyncMock())
+        await breach_simulator.BannerButton().callback(press)
+        sent = press.followup.send.call_args.kwargs
+        self.assertTrue(sent["ephemeral"])
+        self.assertNotIn("file", sent)
+        view = sent["view"]
+        self.assertEqual([option.value for option in view.select.options if option.default], ["default"])
+        self.assertEqual(len(view.select.options), len(breach_battle_styles.STYLES) + 2)
+        view.select._values = ["burn"]
+        await view._pick(press)
+        self.assertEqual(self.banners, {9: "burn"})
+        edited = press.edit_original_response.call_args.kwargs
+        edited["view"].to_components()
+        self.assertEqual([option.value for option in edited["view"].select.options if option.default], ["burn"])
+        self.assertEqual(Image.open(edited["attachments"][0].fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
+        downloads = len(self.downloads)
+        await breach_simulator.banner_preview("burn")
+        self.assertEqual(len(self.downloads), downloads)  # drawn once
+
+    async def test_setting_button_survives_a_restart(self):
+        bot = commands.Bot("!", intents=discord.Intents.none())
+        await breach_simulator.setup(bot)
+        views = bot.persistent_views
+        self.assertEqual([item.custom_id for view in views for item in view.walk_children() if isinstance(item, discord.ui.Button)],
+                         ["breach_banner_setting"])
 
     def test_edits_reuse_the_uploaded_banner(self):
         media = {"url": "https://cdn.discordapp.com/a/banner.jpg", "proxy_url": "", "height": 1, "width": 1}

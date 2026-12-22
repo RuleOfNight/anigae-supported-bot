@@ -1,4 +1,7 @@
-"""Draws the versus banner of a simulated Breach battle: the team on the left, the boss on the right."""
+"""Pictures and drawing tools for the banner of a simulated Breach battle, and its two original styles.
+
+The other styles are in breach_battle_styles.py.
+"""
 import asyncio
 import io
 import math
@@ -52,12 +55,6 @@ async def download_pictures(sources: list[list[str]]) -> list[bytes | None]:
     """One picture per card, from the first of its addresses that answers."""
     async with aiohttp.ClientSession(headers=HEADERS, timeout=aiohttp.ClientTimeout(total=8)) as session:
         return await asyncio.gather(*(_first_picture(session, urls) for urls in sources))
-
-
-async def build_banner(slots: list[dict], pictures: list[bytes | None]) -> io.BytesIO:
-    """Slots are the team, then the boss: name, element, talent, label. A missing picture becomes a plain panel."""
-    draw = random.choice((draw_banner, draw_blade_banner))
-    return await asyncio.to_thread(draw, slots[:-1], slots[-1], pictures)
 
 
 def draw_banner(team: list[dict], boss: dict, pictures: list[bytes | None]) -> io.BytesIO:
@@ -298,7 +295,8 @@ def _write(draw, position: tuple, text: str, fill, font, anchor: str = "mm") -> 
     draw.text(position, text, fill, font, anchor=anchor, stroke_width=2, stroke_fill=(8, 9, 15))
 
 
-def _title(draw, name: str, x: float, bottom: float, room: float, size: int, anchor: str) -> None:
+def _title(draw, name: str, x: float, bottom: float, room: float, size: int, anchor: str,
+           fill: tuple = (255, 255, 255), edge: tuple = (8, 9, 15), rim: int = 2) -> None:
     """A name in capitals on one line, or on two when that keeps the letters bigger."""
     name = re.sub(r"\s*\(.*\)$", "", name).upper() or name
     words = name.split()
@@ -310,7 +308,7 @@ def _title(draw, name: str, x: float, bottom: float, room: float, size: int, anc
     size = min(font.size for _, font in fitted)
     for text, _ in reversed(fitted):
         bold = max(1, round(size / 32))
-        for width, colour in ((bold + 2, (8, 9, 15)), (bold, (255, 255, 255))):
-            draw.text((x, bottom - size / 2), text, (255, 255, 255), _font(size), anchor=anchor,
+        for width, colour in ((bold + rim, edge), (bold, fill)):
+            draw.text((x, bottom - size / 2), text, fill, _font(size), anchor=anchor,
                       stroke_width=width, stroke_fill=colour)
         bottom -= size + 2

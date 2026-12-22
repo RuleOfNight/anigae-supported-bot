@@ -378,3 +378,13 @@ async def decrement_all_premium_days():
 # Delete
 # ------------------
 
+
+async def get_breach_banner(discord_id) -> str | None:
+    """Banner style chosen for /breach_sim, None if never chosen."""
+    player = await get_players_collection().find_one({"discord_id": discord_id}, {"breach_banner": 1})
+    return (player or {}).get("breach_banner")
+
+
+async def set_breach_banner(discord_id, discord_name, style: str) -> None:
+    await get_players_collection().update_one(
+        {"discord_id": discord_id}, {"$set": {"breach_banner": style}, "$setOnInsert": {"discord_name": discord_name}}, upsert=True)

@@ -1,4 +1,5 @@
 import asyncio
+import io
 import math
 import re
 from dataclasses import replace
@@ -11,9 +12,10 @@ from discord.ext import commands
 from breach_sim import breach, engine
 from breach_sim.talents import SUPPORTED, UNVERIFIED
 from Commands import definitions
-from Commands.breach_battle_image import build_banner, download_pictures
+from Commands.breach_battle_image import download_pictures
+from Commands.breach_battle_styles import ANY, DEFAULT, RANDOM, STYLES, build_banner
 from Commands.v2.utils import normalize_picture_url
-from db_methods import cards, guilds
+from db_methods import cards, guilds, players
 
 ACCENT, WON, LOST = 0x71368A, 0x2ECC71, 0xE74C3C
 BANNER = "breach_battle.jpg"
@@ -29,6 +31,19 @@ ELEMENTS = ["Fire", "Water", "Grass", "Ground", "Electric", "Light", "Dark", "Ne
 # Discord refuses shortcodes such as ":fire:" in menus, so these are real characters.
 MENU_EMOJIS = {"Fire": "🔥", "Water": "💧", "Grass": "🍃", "Ground": "⛰️", "Electric": "⚡", "Light": "☀️", "Dark": "🌙",
                "Neutral": "✨", "Null": "⚫"}
+
+
+PREVIEW = "breach_preview.jpg"
+PREVIEW_SLOTS = [{"name": name, "element": element, "talent": talent, "label": label,
+                  "urls": [CARD_ART.format(name.replace(" ", "_"))]} for name, element, talent, label in (
+    ("Accelerator", "Dark", "Reflector", "UR A5 H"), ("Abel Walker", "Fire", "Life Sap", "UR A4"),
+    ("9S", "Electric", "Omniscient Hack", "UR A4 F2"), ("Alucard", "Dark", "Undying Will", "SR A4 H"),
+    ("2B", "Neutral", "Final Verdict", "WORLD-ENDER"))]
+BANNER_OPTIONS = [
+    (DEFAULT, "Mặc định", "Ngẫu nhiên giữa " + " và ".join(STYLES[key][0] for key in RANDOM[DEFAULT])),
+    (ANY, "Ngẫu nhiên tất cả", f"Mỗi trận một trong {len(STYLES)} kiểu"),
+    *((key, label, None) for key, (label, _) in STYLES.items())]
+_previews: dict[str, bytes] = {}
 
 
 def pick_phase(chosen: str | None, saved: str | None, gambit: str | None = None) -> str:
@@ -138,6 +153,59 @@ def fit(lines: list[str], limit: int) -> list[str]:
     return [line if len(line) <= size else line[:size - 1] + "…" for line in lines]
 
 
+class BannerButton(ui.Button):
+    """Opens the presser's own banner setting. Its fixed id keeps it working after the battle and after a restart."""
+
+    def __init__(self):
+        super().__init__(emoji="⚙️", style=discord.ButtonStyle.secondary, custom_id="breach_banner_setting")
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        setting = await players.get_breach_banner(interaction.user.id) or DEFAULT
+        preview = await banner_preview(setting)
+        view = BannerSettingView(setting, preview is not None)
+        await interaction.followup.send(view=view, ephemeral=True, **({"file": preview} if preview else {}))
+
+
+class BannerSettingView(ui.LayoutView):
+    """Private message where a player picks the banner of the battles they start."""
+
+    def __init__(self, setting: str, has_preview: bool, saved: bool = False):
+        super().__init__(timeout=600)
+        self.select = ui.Select(options=[
+            discord.SelectOption(label=label, value=key, description=description, default=key == setting)
+            for key, label, description in BANNER_OPTIONS])
+        self.select.callback = self._pick
+        status = "✅ Đã lưu, áp dụng từ trận sau bạn gọi." if saved else "Chỉ áp dụng cho các trận do bạn gọi."
+        container = ui.Container(ui.TextDisplay(f"### ⚙️ Kiểu ảnh ghép trận\n-# {status}"), accent_colour=ACCENT)
+        if has_preview:
+            container.add_item(ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{PREVIEW}")))
+        container.add_item(ui.ActionRow(self.select))
+        self.add_item(container)
+
+    async def _pick(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer()
+        setting = self.select.values[0]
+        await players.set_breach_banner(interaction.user.id, interaction.user.name, setting)
+        preview = await banner_preview(setting)
+        view = BannerSettingView(setting, preview is not None, saved=True)
+        await interaction.edit_original_response(view=view, attachments=[preview] if preview else [])
+        self.stop()
+
+
+async def banner_preview(setting: str) -> discord.File | None:
+    """Sample banner of one style; random settings have none. Each is drawn once, then kept in memory."""
+    if setting not in STYLES:
+        return None
+    if setting not in _previews:
+        pictures = await download_pictures([slot["urls"] for slot in PREVIEW_SLOTS])
+        picture = (await build_banner(PREVIEW_SLOTS, pictures, setting)).getvalue()
+        if not all(pictures):  # try the missing ones again next time
+            return discord.File(io.BytesIO(picture), filename=PREVIEW)
+        _previews[setting] = picture
+    return discord.File(io.BytesIO(_previews[setting]), filename=PREVIEW)
+
+
 class BreachBattleView(ui.LayoutView):
     """The battle message. `show(step)` rebuilds it for one frame."""
 
@@ -173,10 +241,11 @@ class BreachBattleView(ui.LayoutView):
         if last:
             container.add_item(ui.Separator())
             container.add_item(ui.TextDisplay(ending))
+            container.add_item(ui.ActionRow(BannerButton()))
         else:
             skip = ui.Button(label="Skip", emoji="⏩", style=discord.ButtonStyle.secondary)
             skip.callback = self._skip
-            container.add_item(ui.ActionRow(skip))
+            container.add_item(ui.ActionRow(skip, BannerButton()))
         self.add_item(container)
 
     def _ending(self) -> str:
@@ -332,7 +401,8 @@ class BreachSimulator(commands.Cog):
         mentions = discord.AllowedMentions.none()
         message = await interaction.followup.send(view=loading_view(), allowed_mentions=mentions, wait=True)
         pictures = await download_pictures([slot["urls"] for slot in slots])
-        banner = discord.File(await build_banner(slots, pictures), filename=BANNER)
+        setting = await players.get_breach_banner(interaction.user.id) or DEFAULT
+        banner = discord.File(await build_banner(slots, pictures, setting), filename=BANNER)
         message = await message.edit(view=view, attachments=[banner], allowed_mentions=mentions)
         await view.play(message)
 
@@ -376,3 +446,6 @@ class BreachSimulator(commands.Cog):
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(BreachSimulator())
+    settings = ui.LayoutView(timeout=None)  # answers the button of battles that have ended
+    settings.add_item(ui.ActionRow(BannerButton()))
+    bot.add_view(settings)
