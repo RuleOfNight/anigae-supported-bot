@@ -38,17 +38,19 @@ class BattleRecorderTest(unittest.TestCase):
 
     def test_ignores_other_channels_and_authors(self):
         self.recorder.handle(packet("MESSAGE_CREATE", channel="11", content="x"))
-        self.recorder.handle(packet("MESSAGE_CREATE", author="99", content="hello"))
+        other_bot = packet("MESSAGE_CREATE", author="99", content="hello")
+        other_bot["d"]["author"]["bot"] = True
+        self.recorder.handle(other_bot)
         self.recorder.handle(packet("MESSAGE_UPDATE", message_id="2", author="99", content="x"))
         self.recorder.handle({"t": None, "d": None})
         self.assertEqual(self.lines, [])
 
     def test_records_notes_and_deletes(self):
-        self.recorder.handle(packet("MESSAGE_CREATE", author="99", content="Note: chaos hard"))
+        self.recorder.handle(packet("MESSAGE_CREATE", author="99", content="dg battle lvl:1200 cards:2b"))
         self.recorder.handle(packet("MESSAGE_CREATE", message_id="2", content="x"))
         self.recorder.handle(packet("MESSAGE_DELETE", message_id="2", author=None))
         self.assertEqual([line["event"] for line in self.lines], ["note", "create", "delete"])
-        self.assertEqual(self.lines[0]["text"], "chaos hard")
+        self.assertEqual(self.lines[0]["text"], "dg battle lvl:1200 cards:2b")
 
 
 if __name__ == "__main__":
