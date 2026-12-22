@@ -5,7 +5,8 @@ live bot on the same token.
 
     python battle_recorder.py <channel_id>
 
-Type "note: ..." in the channel to label the battles that follow.
+Anything a person types in the channel is kept as a note for the battles that
+follow, e.g. "dg battle rarity:Ultra Rare evo:3 ascension:5 lvl:1200 cards:2b".
 Output: battle_logs/<start time>.jsonl, one line per create/edit/delete/note.
 """
 import argparse
@@ -41,9 +42,9 @@ class BattleRecorder:
 
         if event == "create" and author_id != ANIGAME_BOT_ID:
             text = (data.get("content") or "").strip()
-            if text.lower().startswith("note:"):
-                return self._emit("note", message_id, 0, {"text": text[5:].strip()})
-            return None
+            if not text or (data.get("author") or {}).get("bot"):
+                return None
+            return self._emit("note", message_id, 0, {"text": text})
         if tracked is None and (event == "delete" or author_id != ANIGAME_BOT_ID):
             return None
 

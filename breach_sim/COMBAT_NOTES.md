@@ -1,0 +1,137 @@
+# Ghi chú luật combat AniGame
+
+Nguồn: note cộng đồng do chủ repo sưu tầm (2026-12-22, không rõ ngày viết gốc) và
+tài liệu chính thức anigame.gg. Khi hai nguồn lệch nhau, ưu tiên tài liệu chính thức,
+rồi đến log trận thật.
+
+Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log trận thật · **[NOTE]** chỉ có trong note, chờ log ·
+**[USER]** chủ repo xác nhận từ kinh nghiệm chơi ·
+**[?]** chưa biết.
+
+## Hệ (element)
+
+- [OK] `mult = 1 + tổng(quan hệ từng cặp) / (số card công * số card thủ)`
+- [OK] Khắc +0.5, bị khắc -0.5, cùng hệ -0.25 (trừ Neutral, Null). Light/Dark khắc nhau hai chiều.
+- [OK] Thủ là Null: Neutral đánh x1.15, hệ khác (kể cả Null) x0.85. Tính theo tỉ lệ card Null
+  bên thủ và nhân chồng lên bảng hệ.
+- [LOG] Hệ số cuối làm tròn 2 chữ số trước khi nhân: 1 + 0.5/3 thành 1.17, 1 - 0.5/3 thành 0.83.
+- [LOG] Làm tròn bảng hệ trước, rồi mới nhân phần Null: Grass đánh Fire/Fire/Null = 0.67 * 0.95.
+- [?] Tag 4 card có thể ra 1.125 / 0.875: chưa biết làm tròn lên hay xuống.
+- [OK] True damage bỏ qua hệ và Null.
+
+## Đòn đánh thường
+
+- [LOG] `floor(((atk_đầu_trận / def_địch) * (atk / 2.9) + 220000 / def_địch) / 3 * hệ * crit)`
+  Khớp từng điểm mọi đòn trong các trận đã ghi (2026-12-22; team 1, 2, 3 card; có khắc hệ, crit, buff và giảm sát thương).
+- [LOG] `atk_đầu_trận` là ATK cuối của cả team lúc vào trận, KHÔNG phải base stat của card.
+- [LOG] Mọi stat, kể cả HP, nhân 10 khi vào trận.
+- [LOG] Stat team = TỔNG các card (1, 2, 3 card). Với 4 card: suy ra, chờ log tag.
+- [LOG] Crit x1.75. Buff/debuff chỉ đổi `atk`, không đổi `atk_đầu_trận`.
+- [LOG] Giảm sát thương nhân thẳng vào cuối, trước khi làm tròn xuống (Berserker 26% là x0.74).
+- [LOG] Đánh tối đa 19 round; vừa vào round 20 là hết trận, địch chưa chết thì thua. Trong mỗi round: SPD cao đi trước.
+
+## Trần damage
+
+- [USER] Team người chơi: skill True damage không có trần.
+- [USER] Bot/boss: trần 5,000 tính cho MỖI skill gây damage. Đòn thường không có trần (log: 9,433).
+
+## Mana
+
+- [NOTE] `mana = regen * hp_mult + floor(2 * regen / round) * spd_mult`
+- [NOTE] `hp_mult = 2 - hp / base_hp`; nếu `hp > base_hp` thì bằng 1.
+- [NOTE] `spd_mult = clamp(spd_mình / spd_địch, 1, 1.4)`
+- [LOG] Mana tối đa = 100 x số card có talent CHỦ ĐỘNG. Card [PSV] không tính: team 3 card có 1 talent
+  chủ động chỉ có 100, team 3 Celestial Blessing có 300. Celestial Blessing nâng tiếp, trần 500.
+- [LOG] Tin nhắn không ghi số mana, chỉ có thanh 10 vạch.
+- [LOG] `regen` = 15.5 theo công thức trên khi đánh; bị đánh nhận một nửa. Engine tái hiện đúng 14 trận (206 đòn).
+  Dò từ 5 trận đầu, rồi đoán đúng luôn 7/8 trận mới. Mọi giá trị 15.1-15.9 đều khớp mọi trận.
+  Với team 1 talent chủ động và luật round 1: khớp 63/68 mốc thanh mana, còn lại lệch 1 vạch.
+- [LOG] Các mức giảm hồi mana CỘNG với nhau: Recoil 27% + Restricted Instinct 20% = còn 53% (trận thứ 8 ở trên).
+- [LOG] Lượng hồi nhân theo số talent chủ động n: 1, 1.5, 2 cho n = 1, 2, 3, tức `(n + 1) / 2`.
+  Mỗi n = 2 và n = 3 mới có 1 đội hình. Gộp mọi trận: khớp 113/132 mốc, còn lại lệch khoảng 1 vạch.
+- [?] n = 4: suy ra 2.5, mana tối đa 400. Chờ log tag.
+- [LOG] Mỗi lần cast tốn 100. Các talent chủ động cast LẦN LƯỢT theo thứ tự ô, nhớ lượt giữa các round:
+  ô 1, ô 3, ô 1, ô 3. Đủ 200 thì cast 2 cái trong một lượt.
+- [USER][LOG] Đòn đánh đầu tiên ở round 1 luôn cho đủ mana để dùng talent của card chủ động đầu tiên (100).
+- [USER] HP thấp thì hồi mana nhanh hơn. Mức chính xác chưa rõ, chủ repo đang tìm; note có `hp_mult` ở trên.
+- [LOG] Nhận mana cả khi đánh lẫn khi bị đánh. [USER] Né đòn thì bên né không nhận mana (log có 1 lần, khớp). Đầy 100 thì cast ở đầu lượt mình; Trick Room thất bại vẫn mất mana.
+
+## Buff và giới hạn
+
+- [LOG] Quy tắc chung: `stat += floor(floor(buff * gốc) * min(1, gốc / hiện_tại))`, gốc là stat đầu trận.
+  Khớp từng điểm 5/5 chuỗi stat.
+  Stat đang thấp hơn gốc (bị Trick Room, debuff) thì cộng đủ `buff * gốc`, không giảm.
+- [LOG] Khi stat trên gốc, tương đương: `m = m + buff / m`. Berserker UR (bản DEF): 1.60, 1.975, 2.279, 2.542, 2.778, 2.994.
+- [LOG] Berserker cộng thêm mỗi lượt khi máu còn thấp; phần giảm sát thương chỉ một lần.
+- [LOG] Ngưỡng "máu thấp": có tác dụng ở 40.1%, không ở 46.7%.
+- [LOG] Rising Resolve 14% cũng theo quy tắc này cho ATK/DEF/SPD.
+  Riêng max HP nhân thẳng x1.14 mỗi lần; HP hiện tại không tăng theo.
+- [LOG] Rising Resolve cộng mỗi lượt khi (HP HIỆN TẠI + ATK + DEF + SPD) thấp hơn địch. Khớp 9/9 lượt của boss.
+- [?] Quy tắc này có áp dụng cho mọi buff không.
+- [NOTE] Trần: crit 100%, lifesteal 150%, né 75%, Poison 35%. Burn: note tự mâu thuẫn (290% / không trần).
+- [NOTE] Mặc định: crit 5%, né 1%, kháng 15% (poison, burn, stun, freeze, restricted instinct).
+- [NOTE] Recoil chặn Blaze, Poison, Freeze, Time Bomb, Paralysis, nhưng không gỡ phần giảm ATK/DEF.
+  Không ảnh hưởng buff.
+- [NOTE] Paralysis 1 lần mỗi lượt. Regeneration 7.5% HP mỗi stack, tối đa 3 stack.
+
+## Talent có công thức riêng
+
+- [NOTE] Dexterity Drive (stat không nhân 10): `spd * mult * 10 + 5 * max(0, spd - spd_địch)`.
+  Note ghi SR 9%, tức gốc 5%; trang chính thức hiện ghi gốc 8%, nên hệ số đã đổi.
+- [NOTE] Trick Room (ATK): `atk = (atk_địch - atk) * mult + atk`, SR mult = 1.08.
+  `base_atk` giữ nguyên nên card ATK gốc thấp cướp nhiều mà đánh vẫn yếu.
+
+- [LOG] Trick Room dùng ATK hiện tại hai bên, UR mult = 1.2, địch mất đúng lượng mình nhận. ATK mình cao hơn thì thất bại.
+- [LOG] Trick Room DEF: cùng công thức với bản ATK (UR 1.2).
+- [LOG] Arcane Affinity: khuếch đại khoảng cách tới 1.0 của hệ số hệ, cho CẢ HAI team, tính trước khi làm tròn.
+  UR 34%: 1.5 -> 1.67, 0.5 -> 0.33. SR 30%: 1.65, 0.35. Bật ở lượt đầu của team có Arcane. Reversion không xóa.
+  Mỗi round: floor(6% UR / 5% SR max HP địch) x hệ số hệ đã khuếch đại, theo hệ của card.
+- [LOG] Undying Will: chết thì bất tử tới lượt hành động của mình, rồi mới hồi 20% max HP (UR), sau đó dùng skill và
+  đánh như thường. +40% chỉ áp dụng cho đòn thường; Brutality và Final Verdict không được cộng.
+- [USER] Trong lúc bất tử, ăn thêm đòn nữa cũng không chết (chưa có log cho đúng tình huống này).
+- [LOG] Brutality SR: round 3, 6, 9... đánh floor(59% x tổng damage đã nhận), hồi 20%. Tính đủ cả đòn gây chết,
+  gồm phần damage vượt quá HP còn lại. Không bị trần.
+- [LOG] Final Verdict UR: so stat lúc đầu trận; mỗi stat địch cao hơn = 1 counter và giảm stat đó 12% (kể cả HP).
+  Cast ở round 1 thì nổ ở round 4: 20% max HP (đã giảm) x số counter. Đủ 4 counter = 19,557 trên boss 27,780 HP.
+- [LOG] Recoil: 3% max HP ở cuối lượt của địch, SR cũng 3%. Hồi mana cả hai bên giảm 27% (SR).
+- [LOG] Silence của Restricted Instinct không chặn được skill nào của team có Recoil; phần giảm mana vẫn dính.
+- [LOG] Reversion UR: HP dưới 40% khi tới lượt mình (40.05% chưa bật, 39.96% bật). HP và stat cả hai bên về đầu
+  trận, rồi team mình +24% DEF/SPD. Chạy theo thứ tự ô, nên damage của card đứng trước nó bị xóa. Trick Room cast
+  cùng lượt chạy SAU Reversion nên giữ được tác dụng.
+- [LOG] Life Sap: % max HP địch mỗi lượt, không chịu ảnh hưởng hệ; hồi 160%. Hai bản cùng talent chạy riêng, cộng đủ.
+- [LOG] Regeneration: cast hồi 7.5% max HP và thêm 1 stack, mỗi lượt hồi 7.5% mỗi stack (tối đa 3).
+- [LOG] Regeneration tính theo max HP hiện tại, nên mạnh lên cùng Rising Resolve.
+- [LOG] Elemental Drain UR: (10% + 6% x số hệ khác nhau trong trận) max HP địch, hồi 40%. Đánh 8,190, vượt 5,000.
+- [LOG] Blood Surge UR: lifesteal 90% damage đòn thường, kể cả crit.
+
+## Stat của card
+
+- [LOG] Nhân tiếp familiarity (F1/F2/F3 = 2/4/6%, Holo = 12%) và bonus clan từng stat, rồi mới làm tròn xuống.
+  Khớp 12/12 tổng stat của 3 đội trong log với bonus clan HP 14 / ATK 13 / DEF 14 / SPD 12.
+- [LOG] SR cấp 50 dùng rarity x1.8, UR cấp 60 dùng x2.0.
+- [LOG] `floor(base * rarity * (1 + level * 0.005) * evo * asc)`, làm tròn XUỐNG. Khớp 12/12 stat của 2B
+  (suy ngược base 80/97/66/82) với Common x1.2, Rare x1.6.
+
+## Clan Breach (code: `breach.py`)
+
+- [OK] Độ khó (stat địch / đóng góp): Easy 70% / 85%, Medium 100% / 100%, Hard 125% / 110%, Impossible 150% / 125%.
+- [OK] Tag: lấy 2 card đầu của team Breach mỗi người, địch +30% stat, mỗi người nhận x1.125 credit.
+- [USER] Stat boss theo phase, tính từ level `/dg` trong `Commands/breach.py`, so với boss lv1400:
+  Docile 0.9, Chaos 1.0, Enraged 1.2, Collapse 0.5. Herald gốc lv900.
+- [OK] Salvation (Light): Divine Blessing. Damnation (Dark): Restricted Instinct. Base stat đều 90/90/90/90.
+  Hệ của herald đổi theo từng kỳ.
+- [OK] Hạ hết thanh máu trận của herald: +1 stack mỗi lượt đánh, tối đa 20, mỗi stack +0.25% damage lên World-Ender.
+- [?] Boss chết trong trận thì credit bằng đúng HP boss, hay tính cả phần boss đã hồi (Rising Resolve, Reversion)?
+  Engine đang tính tổng HP thật sự bị trừ, kể cả phần hồi lại rồi bị đánh tiếp.
+- [?] Chưa mô phỏng: modifier của Gambit, Curse của Damnation, Blessing sau khi hạ Salvation.
+
+## Giả định trong `talents.py` cần log để kiểm chứng
+
+- [?] Silence: một lần cast câm 3 lượt, chặn cả talent chủ động lẫn [PSV]. Undying Will vẫn cứu được.
+- [?] Stun: mất cả lượt, kể cả [PSV]; hồi máu Regeneration và damage theo lượt vẫn chạy.
+- [?] Mọi trạng thái gây damage (Poison, Burn, Time Bomb) tính ở cuối lượt của bên dính, giống Recoil.
+- [?] Poison: (5% + 5% mỗi stack) max HP, trần 35%. Burn: 10% max HP mỗi stack.
+- [?] "Giảm damage nhận" áp dụng cho đòn thường và skill thường, không áp dụng cho True damage.
+- [?] "Tăng damage gây ra" chỉ áp dụng cho đòn thường (đã thấy ở Undying Will).
+- [?] Lucky Coin / Unlucky Coin: số xúc xắc nhân thêm 10 theo thang trong trận.
+- [?] Devour: phần tăng theo chênh lệch base HP chưa có công thức. Miracle Injection: mỗi stat nhận đủ x2.

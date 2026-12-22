@@ -1,0 +1,16 @@
+{
+  "_comment": "base stat trong team là số ví dụ, thay bằng card thật (cùng cấu trúc với collection cards)",
+  "phase": "chaos",
+  "tag": true,
+  "seed": 1,
+  "boss": {
+    "card_name": "Vladilena Milize", "card_element": "Grass",
+    "card_hp": 90, "card_atk": 79, "card_def": 88, "card_spd": 83, "card_talent": "Rising Resolve"
+  },
+  "team": [
+    {"card_name": "Trick Room ATK", "card_element": "Fire", "card_hp": 90, "card_atk": 85, "card_def": 90, "card_spd": 88, "card_talent": "Trick Room", "variant": "atk", "rarity": "UR", "ascension": 3},
+    {"card_name": "Trick Room DEF", "card_element": "Fire", "card_hp": 90, "card_atk": 85, "card_def": 90, "card_spd": 88, "card_talent": "Trick Room", "variant": "def", "rarity": "UR", "ascension": 3},
+    {"card_name": "Life Sap", "card_element": "Fire", "card_hp": 90, "card_atk": 85, "card_def": 90, "card_spd": 88, "card_talent": "Life Sap", "rarity": "UR", "ascension": 3},
+    {"card_name": "Arcane Affinity", "card_element": "Fire", "card_hp": 90, "card_atk": 85, "card_def": 90, "card_spd": 88, "card_talent": "Arcane Affinity", "rarity": "UR", "ascension": 3}
+  ]
+}

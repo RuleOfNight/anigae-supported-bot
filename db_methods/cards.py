@@ -173,6 +173,22 @@ async def get_cinfo_card_data_by_name(card_name):
     return []
 
 
+async def find_card_for_simulation(card_name):
+    """Full document of the best name match: exact first, then the shortest name containing it."""
+    pattern = re.escape(card_name.strip())
+    found = await get_cards_collection().find(
+        {"card_name": {"$regex": pattern, "$options": "i"}}
+    ).to_list(length=None)
+    return min(found, key=lambda card: len(card["card_name"]), default=None)
+
+
+async def search_card_names(text, limit):
+    cursor = get_cards_collection().find(
+        {"card_name": {"$regex": re.escape(text.strip()), "$options": "i"}}, {"card_name": 1, "_id": 0}
+    ).sort("card_name", 1).limit(limit)
+    return [card["card_name"] for card in await cursor.to_list(length=limit)]
+
+
 async def raid_search_list_from_db(price_limit, excluded_events=None):
     if excluded_events is None:
         excluded_events = []
