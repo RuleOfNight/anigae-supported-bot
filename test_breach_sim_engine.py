@@ -117,6 +117,17 @@ class RuleTest(unittest.TestCase):
         self.assertAlmostEqual(status("burn", 1, 1.4), status("burn", 1, 1) * 1.4, delta=1)
         self.assertEqual(status("recoil", 0.03, 1.4), status("recoil", 0.03, 1))
 
+    def test_omniscient_hack_raises_the_same_sources(self):
+        def dealt(*talents):
+            team = [engine.Card(name, "Neutral", dict.fromkeys(engine.STATS, 500), name) for name in talents]
+            boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 5000), "Protector")
+            fight = engine.Battle(engine.Side("Team", team, True), engine.Side("Boss", [boss], False), rolls=lambda *_: False)
+            fight.player.mana, fight.round = 100, 1
+            fight._use_talents(fight.player, fight.enemy)
+            return fight.player.dealt_total
+        for talent, bonus in (("Life Sap", 1.3), ("Elemental Drain", 1.3), ("Devour", 1)):
+            self.assertAlmostEqual(dealt("Omniscient Hack", talent), dealt("Protector", talent) * bonus, delta=1)
+
     def test_undying_will_raises_coin_rolls(self):
         def changed(talent, bonus):
             cards = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 1000), talent)]

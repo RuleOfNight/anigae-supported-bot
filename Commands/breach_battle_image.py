@@ -1,6 +1,8 @@
 """Draws the versus banner of a simulated Breach battle: the team on the left, the boss on the right."""
 import asyncio
 import io
+import math
+import random
 import re
 
 import aiohttp
@@ -14,6 +16,7 @@ MAX_PANEL = 372
 SMOOTH = 3  # masks are drawn this much larger, for clean diagonal edges
 MAX_PICTURE_BYTES = 15_000_000
 HEADERS = {"User-Agent": "CaeserDiscordBot/1.0"}  # imgur answers 429 to aiohttp's default name
+EMBER, SPARK, BLADE = (255, 120, 50), (90, 150, 255), (255, 90, 60)
 COLOURS = {
     "Fire": (255, 98, 66), "Water": (72, 160, 255), "Grass": (92, 210, 110), "Ground": (214, 150, 84),
     "Electric": (255, 214, 64), "Light": (255, 236, 160), "Dark": (166, 108, 255), "Neutral": (210, 216, 230),
@@ -45,7 +48,8 @@ async def download_pictures(urls: list[str | None]) -> list[bytes | None]:
 
 async def build_banner(slots: list[dict], pictures: list[bytes | None]) -> io.BytesIO:
     """Slots are the team, then the boss: name, element, talent, label. A missing picture becomes a plain panel."""
-    return await asyncio.to_thread(draw_banner, slots[:-1], slots[-1], pictures)
+    draw = random.choice((draw_banner, draw_blade_banner))
+    return await asyncio.to_thread(draw, slots[:-1], slots[-1], pictures)
 
 
 def draw_banner(team: list[dict], boss: dict, pictures: list[bytes | None]) -> io.BytesIO:
@@ -63,6 +67,10 @@ def draw_banner(team: list[dict], boss: dict, pictures: list[bytes | None]) -> i
     empty = int(start - half - MARGIN)
     if empty > 0:
         canvas = canvas.crop((empty, 0, WIDTH, HEIGHT))
+    return _jpeg(canvas)
+
+
+def _jpeg(canvas: Image.Image) -> io.BytesIO:
     output = io.BytesIO()
     canvas.convert("RGB").save(output, "JPEG", quality=90)
     output.seek(0)
@@ -188,3 +196,113 @@ def _versus(canvas, x: float, y: float) -> None:
     draw = ImageDraw.Draw(canvas)
     draw.text((x, y), "VS", (255, 255, 255), font, anchor="mm", stroke_width=9, stroke_fill=(14, 14, 22))
     draw.text((x, y), "VS", (255, 255, 255), font, anchor="mm", stroke_width=3, stroke_fill=(255, 255, 255))
+
+
+def draw_blade_banner(team: list[dict], boss: dict, pictures: list[bytes | None]) -> io.BytesIO:
+    """Film still: everyone melts into the dark, and a blade of light splits the team from the boss."""
+    arts = [_open(data) for data in pictures]
+    canvas = Image.new("RGB", (WIDTH, HEIGHT), (6, 7, 14))
+    boss_width, reach = 640, 610  # the team fills the picture up to `reach`
+    _melt(canvas, arts[-1], boss, WIDTH - boss_width, boss_width, lambda x: (x - 0.02) * 3.2, (24, 4, 4))
+    step = reach / len(team)
+    width = int(min(step * 1.55, reach + 40))
+    for index in reversed(range(len(team))):
+        _melt(canvas, arts[index], team[index], int(step * (index + 0.5) - width / 2) + 14, width,
+              lambda x: min(x, 1 - x) * 4.2, (4, 8, 24))
+    _sparks(canvas, 150, EMBER, WIDTH * 0.55, WIDTH, seed=4)
+    _sparks(canvas, 70, SPARK, 0, WIDTH * 0.55, seed=9)
+    _slash(canvas, (752, -30), (662, HEIGHT + 30))
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, 0, WIDTH, 24), fill=(0, 0, 0))
+    draw.rectangle((0, HEIGHT - 24, WIDTH, HEIGHT), fill=(0, 0, 0))
+
+    for index, slot in enumerate(team):
+        x, room, colour = step * (index + 0.5) + 14, step - 14, COLOURS.get(slot["element"], COLOURS["Null"])
+        text, font = _shrink(draw, slot["talent"], room, 20, 10)
+        _write(draw, (x, HEIGHT - 48), text, colour, font)
+        draw.line((x - 22, HEIGHT - 66, x + 22, HEIGHT - 66), fill=colour, width=2)
+        _title(draw, slot["name"], x, HEIGHT - 72, room, 24, "mm")
+        if slot["label"]:
+            _write(draw, (x, 46), slot["label"], (225, 230, 240), _font(18))
+    right, room = WIDTH - 40, 440
+    text, font = _shrink(draw, boss["talent"].upper(), room, 24, 15)
+    _write(draw, (right, HEIGHT - 48), text, (255, 150, 130), font, "rm")
+    _title(draw, boss["name"], right, HEIGHT - 70, room, 84, "rm")
+    _write(draw, (right, 48), " ".join(boss["label"]), (255, 130, 110), _font(18), "rm")
+    return _jpeg(canvas)
+
+
+def _ramp(size: tuple[int, int], level, vertical: bool = False) -> Image.Image:
+    """Mask whose strength at 0..1 along one axis is `level`."""
+    length = size[1] if vertical else size[0]
+    line = Image.new("L", (1, length) if vertical else (length, 1))
+    line.putdata([int(255 * max(0, min(1, level(position / length)))) for position in range(length)])
+    return line.resize(size)
+
+
+def _melt(canvas, art, slot: dict, left: int, width: int, sides, tint: tuple) -> None:
+    """Paste a character whose edges fade out."""
+    size = (width, HEIGHT)
+    if art:
+        across, down = art.size  # cards carry a frame, and their name at the bottom
+        art = art.crop((int(across * 0.06), int(down * 0.03), int(across * 0.94), max(int(down * 0.86), int(down * 0.03) + 1)))
+        face = ImageOps.fit(art, size, Image.LANCZOS, centering=(0.5, 0.13))
+        face = ImageEnhance.Contrast(ImageEnhance.Color(face).enhance(0.8)).enhance(1.15)
+        face = ImageChops.screen(face, Image.new("RGB", size, tint))
+    else:
+        face = _plain(size, COLOURS.get(slot["element"], COLOURS["Null"]))
+    fade = _ramp(size, lambda y: 1.25 - max(0, y - 0.45) * 2.4, vertical=True)
+    canvas.paste(face, (left, 0), ImageChops.multiply(_ramp(size, sides), fade))
+
+
+def _shine(canvas, layer: Image.Image, *radii: int) -> None:
+    lit = layer
+    for radius in radii:
+        lit = ImageChops.screen(lit, layer.filter(ImageFilter.GaussianBlur(radius)))
+    canvas.paste(ImageChops.screen(canvas, lit))
+
+
+def _sparks(canvas, count: int, colour: tuple, left: float, right: float, seed: int) -> None:
+    layer, dice = Image.new("RGB", canvas.size), random.Random(seed)
+    draw = ImageDraw.Draw(layer)
+    for _ in range(count):
+        x, y, size, tail = dice.uniform(left, right), dice.uniform(0, HEIGHT), dice.choice((1, 1, 1.5, 2, 3)), dice.uniform(0, 9)
+        light = dice.uniform(0.4, 1)
+        shade = tuple(int(part * light) for part in colour)
+        draw.line((x, y, x + tail * 0.8, y - tail), fill=shade)
+        draw.ellipse((x - size, y - size, x + size, y + size), fill=shade)
+    _shine(canvas, layer, 5)
+
+
+def _slash(canvas, top: tuple, bottom: tuple) -> None:
+    across, down = bottom[0] - top[0], bottom[1] - top[1]
+    length = math.hypot(across, down)
+    middle = ((top[0] + bottom[0]) / 2, (top[1] + bottom[1]) / 2)
+    for half, colour, radii in ((8, BLADE, (9, 26)), (3, (255, 255, 255), (2,))):
+        side = (down / length * half, -across / length * half)
+        layer = Image.new("RGB", canvas.size)
+        ImageDraw.Draw(layer).polygon([top, (middle[0] + side[0], middle[1] + side[1]), bottom,
+                                       (middle[0] - side[0], middle[1] - side[1])], fill=colour)
+        _shine(canvas, layer, *radii)
+
+
+def _write(draw, position: tuple, text: str, fill, font, anchor: str = "mm") -> None:
+    draw.text(position, text, fill, font, anchor=anchor, stroke_width=2, stroke_fill=(8, 9, 15))
+
+
+def _title(draw, name: str, x: float, bottom: float, room: float, size: int, anchor: str) -> None:
+    """A name in capitals on one line, or on two when that keeps the letters bigger."""
+    name = re.sub(r"\s*\(.*\)$", "", name).upper() or name
+    words = name.split()
+    splits = [[name]] + [[" ".join(words[:cut]), " ".join(words[cut:])] for cut in range(1, len(words))]
+    limit = lambda lines: size if len(lines) == 1 else size * 0.8
+    fits = lambda lines: min(limit(lines), *(size * room / max(1, draw.textlength(line, _font(size))) for line in lines))
+    lines = max(splits, key=fits)
+    fitted = [_shrink(draw, line, room, int(limit(lines)), 13) for line in lines]
+    size = min(font.size for _, font in fitted)
+    for text, _ in reversed(fitted):
+        bold = max(1, round(size / 32))
+        for width, colour in ((bold + 2, (8, 9, 15)), (bold, (255, 255, 255))):
+            draw.text((x, bottom - size / 2), text, (255, 255, 255), _font(size), anchor=anchor,
+                      stroke_width=width, stroke_fill=colour)
+        bottom -= size + 2

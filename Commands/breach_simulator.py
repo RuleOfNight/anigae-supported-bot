@@ -1,11 +1,13 @@
 import asyncio
+import math
 import re
+from dataclasses import replace
 
 import discord
 from discord import app_commands, ui
 from discord.ext import commands
 
-from breach_sim import breach
+from breach_sim import breach, engine
 from breach_sim.talents import SUPPORTED, UNVERIFIED
 from Commands import definitions
 from Commands.breach_battle_image import build_banner, download_pictures
@@ -14,6 +16,7 @@ from db_methods import cards, guilds
 
 ACCENT, WON, LOST = 0x71368A, 0x2ECC71, 0xE74C3C
 BANNER = "breach_battle.jpg"
+ELEMENT_SECONDS = 120  # time to answer the Chaos question
 FRAME_SECONDS = 1.7  # pace of AniGame's own edits
 DEFAULT_CLAN_BONUS = "14/13/14/12"
 DEFAULT_PHASE = "Chaos"
@@ -21,10 +24,15 @@ PHASES = ["Docile", "Chaos", "Gambit", "Enraged", "Collapse"]
 HERALDS = {doc["card_name"]: key for key, doc in breach.HERALDS.items()}
 MAX_CHOICES = 25
 ELEMENTS = ["Fire", "Water", "Grass", "Ground", "Electric", "Light", "Dark", "Neutral", "Null"]
+# Discord refuses shortcodes such as ":fire:" in menus, so these are real characters.
+MENU_EMOJIS = {"Fire": "🔥", "Water": "💧", "Grass": "🍃", "Ground": "⛰️", "Electric": "⚡", "Light": "☀️", "Dark": "🌙",
+               "Neutral": "✨", "Null": "⚫"}
 
 
-def pick_phase(chosen: str | None, saved: str | None) -> str:
+def pick_phase(chosen: str | None, saved: str | None, gambit: str | None = None) -> str:
     """The phase asked for, else the one Caeser last read from `.br`, else Chaos."""
+    if gambit:
+        return "Gambit"
     if chosen:
         return chosen
     saved = (saved or "").casefold()
@@ -98,11 +106,19 @@ def mana_bar(mana: float, max_mana: float) -> str:
     return f"🔹 `{'▰' * filled}{'▱' * (10 - filled)}` {int(mana)} / {max_mana} Mana"
 
 
-def side_text(name: str, view: dict, element_emojis: dict) -> str:
+def change(now: int, before: int) -> str:
+    return f"  `{'▲' if now > before else '▼'} {abs(now - before):,}`" if now != before else ""
+
+
+def side_text(name: str, view: dict, before: dict, element_emojis: dict) -> str:
+    """One side, with what the latest action changed marked next to each number."""
+    stats = "  ·  ".join(f"{icon} {view[key]:,}{change(view[key], before[key])}"
+                         for icon, key in (("⚔️", "atk"), ("🛡️", "def"), ("💨", "spd")))
     lines = [
         f"### {''.join(element_emojis[element] for element in view['elements'])} {name}",
-        f"{health_bar(view['hp'] / view['max_hp'])} **{view['hp']:,}** / {view['max_hp']:,}",
-        f"-# ⚔️ **{view['atk']:,}**  ·  🛡️ **{view['def']:,}**  ·  💨 **{view['spd']:,}**",
+        f"{health_bar(view['hp'] / view['max_hp'])} **{math.ceil(100 * view['hp'] / view['max_hp'])}%**",
+        f"**{view['hp']:,}** / {view['max_hp']:,} HP{change(view['hp'], before['hp'])}",
+        f"-# {stats}" + (f"  ·  🔰 {view['shields']} shield" if view["shields"] else ""),
     ]
     if view["max_mana"]:  # teams made only of [PSV] talents never use mana
         lines.append(f"-# {mana_bar(view['mana'], view['max_mana'])}")
@@ -123,20 +139,22 @@ class BreachBattleView(ui.LayoutView):
     """The battle message. `show(step)` rebuilds it for one frame."""
 
     def __init__(self, owner_id: int, title: str, subtitle: str, team_name: str, enemy_name: str, frames: list[dict],
-                 result: dict, element_emojis: dict, note: str = ""):
+                 result: dict, element_emojis: dict, note: str = "", tag: bool = False):
         super().__init__(timeout=None)
         self.owner_id, self.title, self.subtitle = owner_id, title, subtitle
         self.team_name, self.enemy_name = team_name, enemy_name
         self.frames, self.result, self.note, self.element_emojis = frames, result, note, element_emojis
+        self.tag = tag
         self.banner = f"attachment://{BANNER}"
         self.skipped = asyncio.Event()
         self.show(0)
 
     def show(self, step: int) -> None:
         frame, last = self.frames[step], step == len(self.frames) - 1
-        title = f"## {self.title}\n-# {self.subtitle}"
-        sides = [side_text(self.enemy_name, frame["enemy"], self.element_emojis),
-                 side_text(self.team_name, frame["player"], self.element_emojis)]
+        before = self.frames[max(0, step - 1)]
+        title = f"## {self.title}\n{self.subtitle}"
+        sides = [side_text(self.enemy_name, frame["enemy"], before["enemy"], self.element_emojis),
+                 side_text(self.team_name, frame["player"], before["player"], self.element_emojis)]
         ending = self._ending() if last else ""
         used = len(title) + len(ending) + sum(map(len, sides))
         colour = ACCENT if not last else WON if self.result["won"] else LOST
@@ -159,11 +177,11 @@ class BreachBattleView(ui.LayoutView):
         self.add_item(container)
 
     def _ending(self) -> str:
-        enemy = self.frames[-1]["enemy"]
-        winner = self.team_name if self.result["won"] else self.enemy_name
-        remaining = "" if self.result["won"] else f"  ·  Boss HP left **{enemy['hp'] / enemy['max_hp']:.0%}**"
-        return (f"### 👑 Winner: {winner}\n"
-                f"💥 Damage **{self.result['damage']:,}**  ·  🕐 Rounds **{self.result['rounds']}**{remaining}{self.note}")
+        enemy, won = self.frames[-1]["enemy"], self.result["won"]
+        remaining = "" if won else f"  ·  boss còn {math.ceil(100 * enemy['hp'] / enemy['max_hp'])}% máu"
+        return (f"## {'🏆 Chiến thắng' if won else '💀 Thất bại'}\n"
+                f"### Credit{' mỗi người' if self.tag else ''}: {self.result['credit_each']:,}\n"
+                f"-# 💥 {self.result['damage']:,} damage  ·  🕐 {self.result['rounds']} round{remaining}{self.note}")
 
     def _action_text(self, step: int, last: bool, limit: int) -> str:
         """The current action under the previous one, or the whole last round at the end."""
@@ -173,14 +191,14 @@ class BreachBattleView(ui.LayoutView):
         actions = [other["sentences"] for other in self.frames[:step + 1] if other["round"] == frame["round"]]
         actions = [sentences for sentences in actions if sentences]
         if last:
-            lines = [sentence for sentences in actions for sentence in sentences]
+            lines = [f"-# {sentence}" for sentences in actions for sentence in sentences]
         else:
             lines = [f"-# {sentence}" for sentences in actions[-2:-1] for sentence in sentences]
-            lines += [f"➤ {sentence}" for sentence in actions[-1]]
+            lines += [f"> {sentence}" for sentence in actions[-1]]
         # A boss is its own team, so "Atom's Atom uses" reads better as "Atom uses".
         twice = f"**__{self.enemy_name}__**'s **{self.enemy_name}** uses"
         lines = [line.replace(twice, f"**__{self.enemy_name}__** uses") for line in lines]
-        return f"### Round {frame['round']}\n" + "\n".join(fit(lines, limit - 60 - len(lines)))
+        return f"### Round {frame['round']} / {engine.MAX_ROUNDS}\n" + "\n".join(fit(lines, limit - 70 - len(lines)))
 
     async def _skip(self, interaction: discord.Interaction) -> None:
         if interaction.user.id != self.owner_id:
@@ -205,6 +223,50 @@ class BreachBattleView(ui.LayoutView):
             if step == len(self.frames) - 1:
                 break
         self.stop()
+
+
+class ElementView(ui.LayoutView):
+    """Asks which element the World-Ender has now: Chaos changes it every twenty minutes."""
+
+    def __init__(self, owner_id: int, boss_name: str, boss_element: str):
+        super().__init__(timeout=None)  # ask_element keeps the time
+        self.owner_id, self.element = owner_id, None
+        self.select = ui.Select(placeholder="Chọn hệ hiện tại của boss...", options=[
+            discord.SelectOption(label=name, value=name, emoji=MENU_EMOJIS[name],
+                                 description="Hệ gốc của card" if name == boss_element else None)
+            for name in ELEMENTS])
+        self.select.callback = self._pick
+        self.add_item(ui.Container(
+            ui.TextDisplay(f"## 🌀 Elemental Chaos\n**{boss_name}** đang là hệ gì?\n"
+                           "-# Boss đổi hệ mỗi 20 phút. Điền sẵn ô `element` để bỏ qua bước này."),
+            ui.ActionRow(self.select), accent_colour=ACCENT))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id == self.owner_id:
+            return True
+        await interaction.response.send_message("Chỉ người gọi lệnh mới chọn được.", ephemeral=True)
+        return False
+
+    async def _pick(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer()
+        self.element = self.select.values[0]
+        self.stop()
+
+
+async def ask_element(interaction: discord.Interaction, enemy) -> str:
+    view = ElementView(interaction.user.id, enemy.name, enemy.element)
+    question = await interaction.followup.send(view=view, allowed_mentions=discord.AllowedMentions.none(), wait=True)
+    try:
+        await asyncio.wait_for(view.wait(), ELEMENT_SECONDS)
+    except asyncio.TimeoutError:
+        view.stop()
+    try:
+        await question.delete()
+    except discord.HTTPException:  # already deleted by someone
+        pass
+    if view.element is None:
+        raise ValueError("Hết giờ chọn hệ cho boss, trận đấu đã hủy. Gọi lại lệnh nhé.")
+    return view.element
 
 
 def picture_view(urls: list[str]) -> ui.LayoutView:
@@ -232,12 +294,19 @@ class BreachSimulator(commands.Cog):
         team="e.g. A4 Totoro, A2H Chisa Kotegawa, SR A4F2 Rem (H = Holo, F1-F3 = familiarity)",
         difficulty="Default: Medium",
         phase="Default: the phase Caeser last read from .br, else Chaos. Ignored for Heralds",
-        element="Current element, if Chaos or the Herald rotation changed it",
+        gambit="Gambit modifier; picks the Gambit phase. Random if the phase is Gambit and this is empty",
+        curse="Damnation's Curse, active while Damnation is alive",
+        blessing="Salvation's Blessing, active for 12 hours after Salvation falls",
+        herald_stacks="Your Herald stacks (0-20), each adds 0.25% World-Ender damage",
+        element="Current element of the boss or Herald. In Chaos, Caeser asks for it if this is empty",
         clan_bonus="Clan stat bonus HP/ATK/DEF/SPD in percent, default 14/13/14/12",
     )
     @app_commands.choices(
         difficulty=[app_commands.Choice(name=name.capitalize(), value=name) for name in breach.DIFFICULTY],
         phase=[app_commands.Choice(name=name, value=name) for name in PHASES],
+        gambit=[app_commands.Choice(name=name, value=name) for name in breach.GAMBITS],
+        curse=[app_commands.Choice(name=name, value=name) for name in breach.CURSES],
+        blessing=[app_commands.Choice(name=name, value=name) for name in breach.BLESSINGS],
         element=[app_commands.Choice(name=name, value=name) for name in ELEMENTS],
     )
     @app_commands.autocomplete(boss=boss_autocomplete)
@@ -248,12 +317,17 @@ class BreachSimulator(commands.Cog):
         team: str,
         difficulty: str = "medium",
         phase: str = None,
+        gambit: str = None,
+        curse: str = None,
+        blessing: str = None,
+        herald_stacks: app_commands.Range[int, 0, breach.MAX_STACKS] = 0,
         element: str = None,
         clan_bonus: str = DEFAULT_CLAN_BONUS,
     ):
         await interaction.response.defer()
         try:
-            view, slots = await self._fight(interaction, boss, team, difficulty, phase, element, clan_bonus)
+            view, slots = await self._fight(interaction, boss, team, difficulty, phase, element, clan_bonus,
+                                            gambit=gambit, curse=curse, blessing=blessing, herald_stacks=herald_stacks)
         except ValueError as error:
             await interaction.followup.send(str(error), allowed_mentions=discord.AllowedMentions.none())
             return
@@ -273,27 +347,41 @@ class BreachSimulator(commands.Cog):
             message = await interaction.followup.send(view=view, file=banner, allowed_mentions=mentions, wait=True)
         await view.play(message)
 
-    async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus) -> tuple[BreachBattleView, list[dict]]:
+    async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus, *, gambit, curse,
+                     blessing, herald_stacks) -> tuple[BreachBattleView, list[dict]]:
         player_cards, slots = await load_team(team, clan_bonus)
         enemy, enemy_slot, is_herald = await load_enemy(boss.strip(), element)
         if is_herald:
-            phase = "Herald"
+            phase, gambit, herald_stacks = "Herald", None, 0
         else:
             guild = interaction.guild
             saved = await guilds.get_breach_boss_info(guild.id) if guild else {}
-            phase = pick_phase(phase, saved.get("phase"))
+            phase = pick_phase(phase, saved.get("phase"), gambit)
+            if phase == "Gambit":
+                gambit = gambit or breach.random_gambit(len(player_cards) == 4)
+            if phase == "Chaos" and element is None:
+                enemy = replace(enemy, element=await ask_element(interaction, enemy))
+                enemy_slot["element"] = enemy.element
         team_name = f"Team {discord.utils.escape_markdown(interaction.user.display_name)}"
         emojis = await talent_emojis()
         result, frames = breach.fight(player_cards, enemy, phase.casefold(), difficulty, team_name,
-                                      lambda talent: emojis.get(talent, ""))
+                                      lambda talent: emojis.get(talent, ""), gambit=gambit, curse=curse,
+                                      blessing=blessing, herald_stacks=herald_stacks)
         elements = {*ELEMENTS, enemy.element, *(card.element for card in player_cards)}
         element_emojis = {name: await definitions.element_converter_from_database(name) for name in elements}
         unverified = sorted({card.talent for card in [*player_cards, enemy]} & UNVERIFIED)
         note = f"\n-# Talent chưa có log thật để đối chiếu: {', '.join(unverified)}" if unverified else ""
-        mode = "Tag Battle" if len(player_cards) == 4 else "Solo Battle"
-        subtitle = f"{len(player_cards)}v1 {mode}  ·  {difficulty.capitalize()}  ·  {phase}"
+        mode = "Tag Battle 4v1" if len(player_cards) == 4 else f"Solo {len(player_cards)}v1"
+        subtitle = f"**{mode}**  ·  {difficulty.capitalize()}  ·  {'🌀 ' if phase == 'Chaos' else ''}{phase}"
+        effects = [f"{icon} {name}" for icon, name in (("🎲", gambit), ("💀", curse), ("✨", blessing)) if name]
+        if herald_stacks:
+            effects.append(f"⭐ {herald_stacks} stack (+{herald_stacks * breach.STACK_BONUS:.2%})")
+        if effects:
+            subtitle += "\n-# " + "  ·  ".join(effects)
+        if is_herald and result["won"]:
+            note = f"  ·  ⭐ +1 Herald stack{note}"
         view = BreachBattleView(interaction.user.id, "⚔️ Clan Breach", subtitle, team_name, enemy.name, frames, result,
-                                element_emojis, note)
+                                element_emojis, note, tag=len(player_cards) == 4)
         return view, [*slots, enemy_slot]
 
 

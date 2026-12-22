@@ -127,6 +127,7 @@ class Narrator:
         return {
             "hp": max(0, side.hp), "max_hp": side.max_hp, "atk": side.stat["atk"], "def": side.stat["def"],
             "spd": side.stat["spd"], "mana": side.mana, "max_mana": side.max_mana, "elements": list(side.elements),
+            "shields": side.shields,
         }
 
     @staticmethod

@@ -153,6 +153,127 @@ class BreachTest(unittest.TestCase):
         self.assertEqual(breach._talent_name("Copy Cat"), "Copycat")
         self.assertEqual(breach._talent_name("Life Sap [PSV]"), "Life Sap")
 
+    def test_credit_stops_at_the_boss_hp(self):
+        strong = [engine.Card(str(i), "Fire", dict.fromkeys(engine.STATS, 3000), "Life Sap") for i in range(4)]
+        boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 1000), "Regeneration")
+        result, frames = breach.fight(strong, boss, difficulty="impossible", seed=1)
+        self.assertTrue(result["won"])
+        self.assertEqual(frames[0]["enemy"]["max_hp"], 19500)
+        self.assertEqual((result["damage"], result["credit_each"]), (19500, round(19500 * 1.25 * 1.125)))
+        solo, _ = breach.fight(strong[:3], boss, difficulty="easy", seed=1)
+        self.assertEqual((solo["damage"], solo["credit_each"]), (7000, 5950))
+
+    def test_credit_loses_what_the_boss_healed(self):
+        weak = [engine.Card(str(i), "Fire", dict.fromkeys(engine.STATS, 350), "Life Sap") for i in range(3)]
+        boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 2500), "Regeneration")
+        result, frames = breach.fight(weak, boss, seed=1)
+        self.assertFalse(result["won"])
+        self.assertEqual(result["damage"], 25000 - frames[-1]["enemy"]["hp"])
+
+    def test_gambits(self):
+        docs = [dict(card_name=name, card_element="Fire", card_talent="Life Sap", card_talent_description="",
+                     card_hp=hp, card_atk=80, card_def=80, card_spd=80) for name, hp in (("A", 80), ("B", 120), ("C", 90))]
+        team = [breach.card_from_doc(doc, familiarity=12) for doc in docs]
+        boss = engine.Card("Boss", "Grass", {"hp": 1000, "atk": 2000, "def": 3000, "spd": 4000}, "Regeneration")
+
+        def start(gambit, side="player"):
+            _, frames = breach.fight(team, boss, "gambit", seed=1, gambit=gambit)
+            return [frames[0][side][key] for key in ("max_hp", "atk", "def", "spd")]
+        hp, atk, defense, spd = start(None)
+        self.assertEqual(start("Inversion (ATK/DEF)"), [hp, defense, atk, spd])
+        self.assertEqual(start("Inversion (HP/SPD)"), [spd, atk, defense, hp])
+        self.assertEqual(start("Inversion (Both)"), [spd, defense, atk, hp])
+        self.assertEqual(start("Attrition"), [engine.floor(hp * 0.7), atk, engine.floor(defense * 1.2), spd])
+        self.assertEqual(start("Reckoning"), [hp, engine.floor(atk * 1.15), defense, spd])
+        for gambit in breach.GAMBITS:
+            self.assertEqual(start(gambit, "enemy"), [10000, 20000, 30000, 40000])
+        champion = engine.card_stats({**dict.fromkeys(engine.STATS, 80), "hp": 120}, "UR", 1400, 3, 5, 12)  # B, not A
+        self.assertEqual(start("Lone Champion"), [champion[key] * 10 for key in engine.STATS])
+
+    def test_reckoning_raises_damage_both_ways(self):
+        def side():
+            return engine.Side("S", [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 1000), "Regeneration")], True)
+        player, enemy = side(), side()
+        breach._apply_gambit("Reckoning", player, enemy)
+        self.assertEqual((player.dealt_mult, player.taken_mult), (1.2, 1.25))
+        self.assertEqual((enemy.dealt_mult, enemy.taken_mult), (1, 1))
+
+    def test_doppelganger_copies_only_the_strongest_talent(self):
+        team = [engine.Card("Weak", "Fire", dict.fromkeys(engine.STATS, 200), "Protector"),
+                engine.Card("Strong", "Dark", dict.fromkeys(engine.STATS, 900), "Life Sap")]
+        boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 1500), "Regeneration")
+        _, frames = breach.fight(team, boss, "gambit", seed=1, gambit="Doppelganger")
+        start, text = frames[0]["enemy"], " ".join(frame["text"] or "" for frame in frames)
+        self.assertEqual((start["max_hp"], start["elements"], start["max_mana"]), (15000, ["Grass"], 100))
+        self.assertIn("**__Boss__**'s **Boss** uses **Life Sap**", text)
+        self.assertNotIn("**Boss** uses **Protector**", text)
+
+    def test_lone_champion_is_solo_only(self):
+        team = [engine.Card(str(i), "Fire", dict.fromkeys(engine.STATS, 900), "Life Sap") for i in range(4)]
+        with self.assertRaises(ValueError):
+            breach.fight(team, team[0], "gambit", gambit="Lone Champion")
+        self.assertNotIn("Lone Champion", {breach.random_gambit(tag=True) for _ in range(300)})
+        self.assertIn("Lone Champion", {breach.random_gambit() for _ in range(300)})
+
+    def test_shields_last_until_they_are_used(self):
+        team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 300), "Protector")]
+        _, frames = breach.fight(team, breach.herald("damnation"), "herald", seed=1)
+        shields = [frame["enemy"]["shields"] for frame in frames]
+        self.assertEqual(shields[0], 3)
+        self.assertTrue(all(0 <= before - after <= 1 for before, after in zip(shields, shields[1:])))
+        self.assertTrue(all(b["enemy"]["hp"] >= a["enemy"]["hp"] for a, b in zip(frames, frames[1:]) if a["enemy"]["shields"]))
+
+    def test_curses_blessings_and_herald_shields(self):
+        def sides(curse=None, blessing=None):
+            def side(is_player):
+                return engine.Side("S", [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 1000), "Regeneration")], is_player)
+            player, enemy = side(True), side(False)
+            if curse:
+                breach._apply_curse(curse, player, enemy)
+            if blessing:
+                breach._apply_blessing(blessing, player)
+            return player, enemy
+        self.assertAlmostEqual(sides("Mana Drought")[0].regen, 0.4)
+        self.assertEqual(sides("Silence")[0].silence, 2)
+        self.assertEqual(sides("Mortal Wound")[0].heal_mult, 0.25)
+        self.assertEqual(sides("Exposure")[0].taken_mult, 1.3)
+        self.assertEqual(sides("Mirage Veil")[1].evasion, 0.35)
+        self.assertEqual(sides(blessing="Aniverse's Valor")[0].stat, {"hp": 10000, "atk": 12000, "def": 12000, "spd": 10000})
+        flow = sides(blessing="Aniverse's Flow")[0]
+        self.assertEqual((flow.stat["spd"], flow.regen), (12000, 1.2))
+        self.assertEqual(sides(blessing="Aniverse's Vitality")[0].hp, 13000)
+        self.assertEqual(sides(blessing="Divine Shield")[0].shields, 1)
+        grace = sides(blessing="Crimson Grace")[0]
+        self.assertEqual((grace.lifesteal, grace.spellvamp), (0.15, 0.15))
+        team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 300), "Life Sap")]
+        _, frames = breach.fight(team, breach.herald("damnation"), "herald", seed=1)
+        self.assertEqual(frames[0]["enemy"]["shields"], 3)
+        for curse in breach.CURSES:
+            for blessing in breach.BLESSINGS:
+                breach.fight(team, breach.herald("salvation"), "herald", seed=1, curse=curse, blessing=blessing)
+
+    def test_silence_curse_lasts_two_turns(self):
+        team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 900), "Life Sap")]
+        boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 1000), "Protector")
+        _, frames = breach.fight(team, boss, seed=1, curse="Silence")
+        self.assertEqual(min(frame["round"] for frame in frames if "Life Sap" in (frame["text"] or "")), 3)
+
+    def test_herald_stacks_raise_only_world_ender_credit(self):
+        team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 3000), "Life Sap")]
+        boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 1000), "Protector")
+        self.assertEqual(breach.fight(team, boss, seed=1, herald_stacks=20)[0]["credit_each"], 10500)
+        self.assertEqual(breach.fight(team, boss, "herald", seed=1, herald_stacks=20)[0]["credit_each"], 10000)
+
+    def test_atrophy_halves_healing_and_mana(self):
+        def side():
+            return engine.Side("S", [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 1000), "Regeneration")], True)
+        player, enemy = side(), side()
+        breach._apply_gambit("Atrophy", player, enemy)
+        for one in (player, enemy):
+            one.hp = 1000
+            one.heal(1000)
+            self.assertEqual((one.hp, one.regen), (1500, 0.5))
+
     def test_limits(self):
         card = breach.herald("salvation")
         with self.assertRaises(ValueError):

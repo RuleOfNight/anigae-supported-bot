@@ -106,16 +106,17 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_tag_battle_plays_like_the_game(self):
         views = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
-        self.assertIn("4v1 Tag Battle  ·  Medium  ·  Enraged", views[0])
+        self.assertIn("**Tag Battle 4v1**  ·  Medium  ·  Enraged", views[0])
         self.assertIn("Team my\\_clan", views[0])
-        self.assertIn("### Round 1\n➤ ", views[1])
+        self.assertIn("### Round 1 / 19\n> ", views[1])
         self.assertIn("goes first!", views[1])
-        self.assertIn("### Round 1\n-# ", views[2])
+        self.assertIn("### Round 1 / 19\n-# ", views[2])
         self.assertTrue(any("**Kanade** uses **Trick Room** <:Trick_Room:" in text for text in views))
         self.assertIn("**__Vladilena Milize__** uses", " ".join(views))
         self.assertIn("has won the battle!", views[-1])
-        self.assertIn("👑 Winner: ", views[-1])
-        self.assertIn("Damage **", views[-1])
+        self.assertRegex(views[-1], "🏆 Chiến thắng|💀 Thất bại")
+        self.assertIn("### Credit mỗi người: ", views[-1])
+        self.assertTrue(any("`▼ " in text for text in views))
         self.assertIn("chưa có log thật để đối chiếu: Lucky Coin", views[-1])
         self.assertGreater(len(views), 8)
         self.assertEqual(Image.open(self.file.fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
@@ -149,10 +150,19 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         Image.new("RGBA", (40, 900), (255, 0, 0, 90)).save(picture, "PNG")
         slot = {"name": "Kasuka Heiwajima (Yuuhei Hanejima)", "element": "Void", "talent": "Atmospheric Acceleration", "label": "UR A5 H"}
         for size in range(1, 5):
-            banner = breach_battle_image.draw_banner([slot] * size, slot, [picture.getvalue(), b"broken", None, b""][:size] + [None])
+            pictures = [picture.getvalue(), b"broken", None, b""][:size] + [None]
+            blade = breach_battle_image.draw_blade_banner([slot] * size, slot, pictures)
+            self.assertEqual(Image.open(blade).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
+            banner = breach_battle_image.draw_banner([slot] * size, slot, pictures)
             width, height = Image.open(banner).size
             self.assertEqual(height, breach_battle_image.HEIGHT)
             self.assertEqual(width == breach_battle_image.WIDTH, size >= 2)
+
+    async def test_both_banners_are_used_equally(self):
+        with patch.object(breach_battle_image, "draw_banner", lambda *_: "panels"), \
+                patch.object(breach_battle_image, "draw_blade_banner", lambda *_: "blade"):
+            drawn = [await breach_battle_image.build_banner([{}, {}], []) for _ in range(400)]
+        self.assertTrue(130 < drawn.count("blade") < 270)
 
     def test_edits_reuse_the_uploaded_banner(self):
         media = {"url": "https://cdn.discordapp.com/a/banner.jpg", "proxy_url": "", "height": 1, "width": 1}
@@ -169,8 +179,57 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_herald_ignores_the_phase(self):
         views = await self.run_command("A3 Kanade, A4 Priscilla", boss="Herald Of Damnation", phase="Collapse", difficulty="hard")
-        self.assertIn("2v1 Solo Battle  ·  Hard  ·  Herald", views[0])
+        self.assertIn("**Solo 2v1**  ·  Hard  ·  Herald", views[0])
         self.assertIn("Herald Of Damnation", views[0])
+
+    async def test_gambit_is_named_and_random_by_default(self):
+        views = await self.run_command("A3 Kanade", gambit="Lone Champion", phase="Docile")
+        self.assertIn("Gambit\n-# 🎲 Lone Champion", views[0])
+        four = "A3 Kanade, A2 Kyoko, A4 Priscilla, A1 Heiwajima (Yuuhei"
+        self.assertIn("không đánh Tag được", (await self.run_command(four, gambit="Lone Champion"))[0])
+        self.assertIn("🎲 ", (await self.run_command(four, phase="Gambit"))[0])
+        self.assertNotIn("🎲", (await self.run_command("A3 Kanade", boss="Herald Of Damnation", gambit="Atrophy"))[0])
+
+    async def test_curse_blessing_and_stacks_are_shown(self):
+        options = {"curse": "Exposure", "blessing": "Divine Shield"}
+        text = (await self.run_command("A3 Kanade", herald_stacks=8, **options))[0]
+        for part in ("💀 Exposure", "✨ Divine Shield", "⭐ 8 stack (+2.00%)", "🔰 1 shield"):
+            self.assertIn(part, text)
+        text = (await self.run_command("A3 Kanade", boss="Herald Of Salvation", herald_stacks=8, **options))[0]
+        self.assertIn("🔰 3 shield", text)
+        self.assertNotIn("8 stack", text)
+
+    async def test_chaos_asks_for_the_boss_element(self):
+        asked = []
+
+        async def answer(view):
+            asked.append(view)
+            await asyncio.sleep(0)
+            view.select._values = ["Water"]
+            await view._pick(SimpleNamespace(response=AsyncMock()))
+        real = breach_simulator.breach.fight
+        with patch.object(breach_simulator.ElementView, "wait", answer), \
+                patch.object(breach_simulator.breach, "fight", side_effect=real) as fight:
+            views = await self.run_command("A3 Kanade", phase="Chaos")
+            self.assertIn("đang là hệ gì?", views[0])
+            self.assertEqual(fight.call_args.args[1].element, "Water")
+            self.message.delete.assert_awaited_once()
+            # Water beats a Fire team: the same fight must hit it harder than the card's own Grass does.
+            hurt = {}
+            for element in ("Water", "Grass"):
+                await self.run_command("A3 Kanade", phase="Chaos", element=element)
+                team, enemy = fight.call_args.args[:2]
+                self.assertEqual(enemy.element, element)
+                hurt[element] = breach_simulator.breach.engine.element_multiplier([enemy.element], [team[0].element])
+            self.assertGreater(hurt["Water"], hurt["Grass"])
+            await self.run_command("A3 Kanade", phase="Enraged")
+            await self.run_command("A3 Kanade", phase="Chaos", boss="Herald Of Salvation")
+        self.assertEqual(len(asked), 1)  # not asked when the element is given, nor outside Chaos
+
+    async def test_chaos_question_times_out(self):
+        with patch.object(breach_simulator, "ELEMENT_SECONDS", 0.01):
+            views = await self.run_command("A3 Kanade", phase="Chaos")
+        self.assertIn("Hết giờ", views[-1])
 
     async def test_only_the_owner_can_skip(self):
         await self.run_command("A3 Kanade")
@@ -185,7 +244,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         with patch.object(breach_simulator, "FRAME_SECONDS", 5):
             await view.play(self.message)
         self.assertEqual(len(self.views), 1)
-        self.assertIn("Winner", self.views[0])
+        self.assertIn("### Credit: ", self.views[0])
 
     async def test_deleted_message_stops_the_battle(self):
         await self.run_command("A3 Kanade")
@@ -202,7 +261,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_phase_defaults_to_chaos_without_saved_data(self):
         self.saved = {}
-        self.assertIn("·  Chaos", (await self.run_command("A3 Kanade"))[0])
+        self.assertIn("·  🌀 Chaos", (await self.run_command("A3 Kanade", element="Fire"))[0])
 
     async def test_boss_suggestions(self):
         async def suggest(text):

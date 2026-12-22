@@ -67,7 +67,7 @@ def regeneration(b, me, foe, card, i):
 @active("Elemental Drain")
 def elemental_drain(b, me, foe, card, i):
     percent = card.pct(5) + card.pct(3) * len(set(me.elements) | set(foe.elements))
-    if len(me.cards) == 1:
+    if len(me.elements) == 1:
         percent *= 1.5
     me.heal(b.skill(me, foe, foe.max_hp * percent, true=True, capped=False) * card.pct(20))
 
@@ -87,7 +87,7 @@ def aegis(b, me, foe, card, i):
 
 @active("Amplifier")
 def amplifier(b, me, foe, card, i):
-    same = me.elements.count(card.element) * (2 if len(me.cards) == 1 else 1)
+    same = me.elements.count(card.element) * (2 if len(me.elements) == 1 else 1)
     me.buff("atk", card.pct(14) * same)
     b.boost_elements(0.05)
 
@@ -193,7 +193,7 @@ def mana_reaver(b, me, foe, card, i):
     absorbed = min(foe.mana, foe.max_mana * card.pct(20))
     foe.mana -= absorbed
     me.mana = min(me.max_mana, me.mana + absorbed)
-    b.skill(me, foe, absorbed * 10 * len(foe.cards), true=True)
+    b.skill(me, foe, absorbed * 10 * len(foe.elements), true=True)
 
 
 @active("Offensive Stance")

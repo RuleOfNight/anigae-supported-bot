@@ -63,6 +63,9 @@ class Card:
     rarity: str = "UR"
     variant: str = ""  # stat ("atk"/"def"/"spd") or element, for talents that have versions
     scale: float = 1.0  # below 1 for a passive taken over by Copycat
+    base: dict | None = None  # base stats and bonuses, needed only to rescale the card (Lone Champion)
+    familiarity: int = 0
+    clan_bonus: dict | None = None
 
     @property
     def rarity_multiplier(self) -> float:
@@ -77,7 +80,8 @@ class Card:
 
 
 class Side:
-    def __init__(self, name: str, cards: list[Card], is_player: bool, stat_multiplier: float = 1.0):
+    def __init__(self, name: str, cards: list[Card], is_player: bool, stat_multiplier: float = 1.0,
+                 extra_talent: Card | None = None):
         self.name, self.is_player = name, is_player
         self.cards = list(cards)
         total = {key: sum(card.stats[key] for card in cards) for key in STATS}
@@ -86,8 +90,10 @@ class Side:
         self.max_hp = self.hp = self.start["hp"]
         self.elements = [card.element for card in cards]
         self.element_boost = 0.0
+        if extra_talent:  # fights with its talent only: no stats, no element, not counted as a card
+            self.cards.append(extra_talent)
 
-        self.actives = [card for card in cards if card.talent in ACTIVE]
+        self.actives = [card for card in self.cards if card.talent in ACTIVE]
         self.max_mana = 100 * len(self.actives)
         self.mana, self.regen = 0.0, 1.0
         self.next_cast = 0
@@ -116,6 +122,20 @@ class Side:
         self.heal_calls: list[int] = []  # reset by the narrator before each talent
         self.on_heal: list = []
         self.on_gain: list = []
+
+    def rescale(self, **factors: float) -> None:
+        """Change stats before the battle, as if the side had always had them."""
+        for key, factor in factors.items():
+            self.start[key] = floor(self.start[key] * factor)
+        self.reset_stats()
+
+    def swap(self, first: str, second: str) -> None:
+        self.start[first], self.start[second] = self.start[second], self.start[first]
+        self.reset_stats()
+
+    def reset_stats(self) -> None:
+        self.stat = dict(self.start)
+        self.max_hp = self.hp = self.start["hp"]
 
     @property
     def alive(self) -> bool:
@@ -226,7 +246,7 @@ class Battle:
         return {
             "won": not self.enemy.alive,
             "rounds": min(self.round, MAX_ROUNDS),
-            "damage": self.player.dealt_total,
+            "damage": self.enemy.start["hp"] - min(self.enemy.start["hp"], max(0, self.enemy.hp)),  # net of healing
             "player_hp": max(0, self.player.hp),
             "enemy_hp": max(0, self.enemy.hp),
             "log": self.log,
@@ -239,7 +259,7 @@ class Battle:
         """Deal talent damage and return it. Without `element` the element chart is ignored.
 
         True damage ignores "damage taken" changes. `boosted=False` also ignores the source's
-        "damage dealt" bonus: recorded for Brutality and Final Verdict, likely for Devour.
+        "damage dealt" bonus: Brutality, Final Verdict and Devour.
         """
         if self._smoked(source):
             return 0

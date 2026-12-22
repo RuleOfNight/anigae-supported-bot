@@ -124,9 +124,27 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [OK] Salvation (Light): Divine Blessing. Damnation (Dark): Restricted Instinct. Base stat đều 90/90/90/90.
   Hệ của herald đổi theo từng kỳ.
 - [OK] Hạ hết thanh máu trận của herald: +1 stack mỗi lượt đánh, tối đa 20, mỗi stack +0.25% damage lên World-Ender.
-- [?] Boss chết trong trận thì credit bằng đúng HP boss, hay tính cả phần boss đã hồi (Rising Resolve, Reversion)?
-  Engine đang tính tổng HP thật sự bị trừ, kể cả phần hồi lại rồi bị đánh tiếp.
-- [?] Chưa mô phỏng: modifier của Gambit, Curse của Damnation, Blessing sau khi hạ Salvation.
+- [USER] Credit của một lượt đánh = máu boss mất tính tới cuối trận: đánh dư không được thêm, phần boss đã hồi bị trừ
+  (boss 30k, cuối trận còn 15k thì credit 15k).
+- [USER] Tag: 2 card của người mời xếp trước.
+- [USER] Chaos: boss đổi hệ mỗi 20 phút, nên lệnh hỏi hệ hiện tại của boss để tính element multiplier.
+- [USER] Gambit (chỉ ở phase Gambit, boss còn 40% tới 20% HP), chọn ngẫu nhiên một:
+  Inversion (ATK/DEF, HP/SPD hoặc cả hai đổi chỗ), Attrition (-30% max HP, +20% DEF), Doppelganger (boss có bản sao
+  card mạnh nhất của mình), Reckoning (+15% ATK, +20% damage gây ra, +25% damage nhận), Atrophy (hồi mana và hồi máu
+  cả hai bên -50%), Lone Champion (một card ra trận, theo rarity/level/evo/ascension của boss).
+- [USER] Mọi Gambit áp lên team của mình, cả phần lợi lẫn phần hại (Atrophy ghi rõ là cả hai bên).
+- [USER] Doppelganger: boss dùng thêm talent của card có power cao nhất bên mình, song song với talent gốc.
+- [USER] Lone Champion: card có power cao nhất ra trận, không đánh Tag được.
+- [?] Power = tổng 4 stat. Talent bị copy tính theo rarity và hệ của boss, dùng chung thanh mana với talent gốc.
+- [USER] Mỗi khiên chặn một lần nhận damage, giữ tới khi bị phá chứ không hết theo lượt.
+- [USER] Herald bắt đầu trận với 3 khiên. Curse và Blessing được bốc một lần cho mỗi World-Ender.
+- [USER] Curse (mọi trận Breach khi Damnation còn sống): Mana Drought (hồi mana -60%), Silence (câm 2 lượt đầu),
+  Mortal Wound (hồi máu -75%), Exposure (damage nhận +30%), Mirage Veil (địch có 35% né).
+- [USER] Blessing (12 giờ sau khi hạ Salvation): Valor (ATK, DEF +20%), Flow (hồi mana, SPD +20%), Vitality (max HP +30%),
+  Divine Shield (1 khiên), Crimson Grace (15% lifesteal và spellvamp).
+- [OK] Stack herald nhân vào phần credit của riêng từng người khi Tag, nên engine nhân vào credit, không nhân vào trận.
+- [?] Mức +/-% hồi mana cộng dồn với nhau.
+- [?] Blessing coi như stat gốc của team, nên talent tính theo stat gốc cũng được lợi.
 
 ## Giả định trong `talents.py` cần log để kiểm chứng
 
@@ -137,12 +155,13 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [?] "Giảm damage nhận" áp dụng cho đòn thường và skill thường, không áp dụng cho True damage.
 - [USER] "Tăng damage gây ra" của Undying Will áp dụng cho đòn thường và skill, kể cả skill True như Elemental Drain.
 - [USER] Lucky Coin và Unlucky Coin: lượng stat của mặt coin cũng được nhân theo bonus này.
-- [USER] Reflector không được tăng.
+- [USER] Reflector và Recoil không được tăng.
 - [USER][LOG] Brutality và Final Verdict không được tăng: sau khi hồi sinh vẫn 8,262 (59% damage đã tích) và
   19,557 (80% max HP).
-- [?] Devour có thể cũng không được tăng (chủ repo chưa chắc), hiện tính là không.
-- [?] Recoil: chưa rõ, hiện tính là không. Poison, Burn, Time Bomb: chưa rõ, hiện tính là có.
-- [?] Omniscient Hack, Offensive Stance, Divine Fortune có cùng câu "tăng damage gây ra" nên tính giống Undying Will.
+- [USER] Devour không được tăng.
+- [?] Poison, Burn, Time Bomb: hiện tính là có. Không cần kiểm chứng, chủ repo nói không ai dùng.
+- [USER] Omniscient Hack tăng damage theo đúng cơ chế của Undying Will (cùng danh sách được tăng và không được tăng).
+- [?] Có cả hai thì nhân với nhau (1.4 x 1.3). Offensive Stance và Divine Fortune cũng tính theo cơ chế này.
 - [?] Lucky Coin / Unlucky Coin: số xúc xắc nhân thêm 10 theo thang trong trận.
 - [?] Devour: phần tăng theo chênh lệch base HP chưa có công thức. Miracle Injection: mỗi stat nhận đủ x2.
 
