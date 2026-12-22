@@ -1,0 +1,2574 @@
+{
+"3 Celestial Blessing vs Temporal Rewind": {
+"lines": [
+[
+1,
+"**__player__** has faster speed! It goes first!"
+],
+[
+1,
+"**__player__** deals **1,188** damage to **__enemy__**!"
+],
+[
+1,
+"**__enemy__** strikes back fiercely!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Temporal Rewind**, buffing itself with **Temporal Rewind** !"
+],
+[
+1,
+"**__enemy__** deals **221** damage to **__player__**!"
+],
+[
+2,
+"**__player__** has faster speed! It goes first!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Celestial Blessing**, increasing the Mana Regen of allied familiars by __32__%, increasing their Max Mana to __396__, and healing for 221 HP!"
+],
+[
+2,
+"**__player__** deals **1,188** damage to **__enemy__**!"
+],
+[
+2,
+"**__enemy__** strikes back fiercely!"
+],
+[
+2,
+"**__enemy__** deals **221** damage to **__player__**!"
+],
+[
+3,
+"**__player__** has faster speed! It goes first!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Celestial Blessing**, increasing the Mana Regen of allied familiars by __32__%, increasing their Max Mana to __500__, and healing for 221 HP! **__player__**'s **CARD** uses **Celestial Blessing**, increasing the Mana Regen of allied familiars by __32__%, increasing their Max Mana to __500__, and healing for 0 HP!"
+],
+[
+3,
+"**__player__** deals **1,188** damage to **__enemy__**!"
+],
+[
+3,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+3,
+"**__player__** has faster speed! It goes first! **__player__**'s **CARD** uses **Celestial Blessing**, increasing the Mana Regen of allied familiars by __32__%, increasing their Max Mana to __500__, and healing for 221 HP! **__player__**'s **CARD** uses **Celestial Blessing**, increasing the Mana Regen of allied familiars by __32__%, increasing their Max Mana to __500__, and healing for 0 HP! **__player__** deals **1,188** damage to **__enemy__**! **__player__** has won the battle!"
+]
+},
+"1 card vs Regeneration": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+1,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __173__ HP!"
+],
+[
+2,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+2,
+"**__player__** deals **454** damage to **__enemy__**! It was super effective! **CRITICAL HIT!**"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** restores **173** HP due to **Regeneration**!"
+],
+[
+3,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+3,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** restores **173** HP due to **Regeneration**!"
+],
+[
+4,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __173__ HP!"
+],
+[
+4,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+4,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** restores **346** HP due to **Regeneration**!"
+],
+[
+5,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+5,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** restores **346** HP due to **Regeneration**!"
+],
+[
+6,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+6,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** restores **346** HP due to **Regeneration**!"
+],
+[
+7,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __173__ HP!"
+],
+[
+7,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+7,
+"**__player__** deals **454** damage to **__enemy__**! It was super effective! **CRITICAL HIT!**"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__** restores **519** HP due to **Regeneration**!"
+],
+[
+8,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+8,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__** restores **519** HP due to **Regeneration**!"
+],
+[
+9,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+9,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__** restores **401** HP due to **Regeneration**!"
+],
+[
+10,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+10,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+11,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+11,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+11,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __0__ HP!"
+],
+[
+11,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+11,
+"**__player__** strikes back fiercely!"
+],
+[
+11,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+11,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+12,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+12,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+12,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+12,
+"**__player__** strikes back fiercely!"
+],
+[
+12,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+12,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+13,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+13,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+13,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+13,
+"**__player__** strikes back fiercely!"
+],
+[
+13,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+13,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+14,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+14,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+14,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+14,
+"**__player__** strikes back fiercely!"
+],
+[
+14,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+14,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+15,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+15,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+15,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __0__ HP!"
+],
+[
+15,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+15,
+"**__player__** strikes back fiercely!"
+],
+[
+15,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+15,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+16,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+16,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+16,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+16,
+"**__player__** strikes back fiercely!"
+],
+[
+16,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+16,
+"**__player__** deals **454** damage to **__enemy__**! It was super effective! **CRITICAL HIT!**"
+],
+[
+17,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+17,
+"**__enemy__** restores **519** HP due to **Regeneration**!"
+],
+[
+17,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+17,
+"**__player__** strikes back fiercely!"
+],
+[
+17,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+17,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+18,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+18,
+"**__enemy__** restores **332** HP due to **Regeneration**!"
+],
+[
+18,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+18,
+"**__player__** strikes back fiercely!"
+],
+[
+18,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+18,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+19,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+19,
+"**__enemy__** restores **328** HP due to **Regeneration**!"
+],
+[
+19,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __0__ HP!"
+],
+[
+19,
+"**__enemy__** deals **195** damage to **__player__**! It was not very effective..."
+],
+[
+19,
+"**__player__** strikes back fiercely!"
+],
+[
+19,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __110__ HP!"
+],
+[
+19,
+"**__player__** deals **259** damage to **__enemy__**! It was super effective!"
+],
+[
+20,
+"**__enemy__** has faster speed! It goes first!"
+]
+],
+"last_round": [
+20,
+"**__enemy__** has faster speed! It goes first! **__enemy__** has won the battle!"
+]
+},
+"2 cards vs Regeneration": {
+"lines": [
+[
+1,
+"**__player__** has faster speed! It goes first!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __0__ HP! **__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __0__ HP!"
+],
+[
+1,
+"**__player__** deals **926** damage to **__enemy__**! It was super effective!"
+],
+[
+1,
+"**__enemy__** strikes back fiercely!"
+],
+[
+1,
+"**__enemy__** deals **97** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** has faster speed! It goes first!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __97__ HP! **__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __0__ HP!"
+],
+[
+2,
+"**__player__** deals **926** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** strikes back fiercely!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __173__ HP!"
+],
+[
+2,
+"**__enemy__** deals **97** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** has faster speed! It goes first!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __97__ HP! **__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __0__ HP!"
+],
+[
+3,
+"**__player__** deals **926** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+3,
+"**__player__** has faster speed! It goes first! **__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __97__ HP! **__player__**'s **CARD** uses **Life Sap**, inflicting __69__ damage to **__enemy__**, and heals for __0__ HP! **__player__** deals **926** damage to **__enemy__**! It was super effective! **__player__** has won the battle!"
+]
+},
+"3 cards, 1 active vs Blood Surge": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__** deals **9,433** damage to **__player__**! It was slightly effective!"
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__% and decreasing its damage taken by __26__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+1,
+"**__player__** deals **443** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **4,362** damage to **__player__**! It was slightly effective!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__player__** managed to evade **__enemy__**'s attack! **__player__** takes no damage this turn!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+3,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **824** damage to **__player__**! It was slightly effective!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+4,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **739** damage to **__player__**! It was slightly effective!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** deals **676** damage to **__player__**! It was slightly effective!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+6,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+7,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__**'s **CARD** uses **Blood Surge**, becoming thirsty for blood and increases the LIFESTEAL of all allies by **90%**!"
+],
+[
+8,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+8,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+9,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+10,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+11,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+11,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+11,
+"**__player__** strikes back fiercely!"
+],
+[
+11,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+11,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+12,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+12,
+"**__enemy__** deals **1,098** damage to **__player__**! It was slightly effective! **CRITICAL HIT!**"
+],
+[
+12,
+"**__player__** strikes back fiercely!"
+],
+[
+12,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+12,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+13,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+13,
+"**__enemy__** deals **627** damage to **__player__**! It was slightly effective!"
+],
+[
+13,
+"**__player__** strikes back fiercely!"
+],
+[
+13,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP!"
+],
+[
+13,
+"**__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective..."
+],
+[
+13,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+13,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **627** damage to **__player__**! It was slightly effective! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Life Sap**, inflicting __962__ damage to **__enemy__**, and heals for __1539__ HP! **__player__** deals **1,270** damage to **__enemy__**! It was slightly not effective... **__player__** has won the battle!"
+]
+},
+"3 cards, 2 actives vs Rising Resolve": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **4,188** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%!"
+],
+[
+1,
+"**__player__** deals **782** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **3,674** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __1075__ HP!"
+],
+[
+2,
+"**__player__** deals **866** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **3,317** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** restores **1,075** HP due to **Regeneration**!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Elemental Drain**, draining the target, dealing __8,190__ damage and healing itself for __3276__ HP!"
+],
+[
+3,
+"**__player__** deals **942** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **3,049** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** restores **1,226** HP due to **Regeneration**!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __1398__ HP!"
+],
+[
+4,
+"**__player__** deals **1,012** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **2,839** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** restores **2,796** HP due to **Regeneration**!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Elemental Drain**, draining the target, dealing __8,190__ damage and healing itself for __3276__ HP!"
+],
+[
+5,
+"**__player__** deals **1,076** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** deals **2,667** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** restores **3,186** HP due to **Regeneration**!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%!"
+],
+[
+6,
+"**__player__** deals **1,137** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** deals **2,524** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__player__** restores **3,634** HP due to **Regeneration**!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __2071__ HP!"
+],
+[
+7,
+"**__player__** deals **1,195** damage to **__enemy__**! It was super effective!"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__** deals **2,402** damage to **__player__**! It was not very effective..."
+],
+[
+8,
+"**__player__** restores **6,213** HP due to **Regeneration**!"
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Elemental Drain**, draining the target, dealing __8,190__ damage and healing itself for __3276__ HP!"
+],
+[
+8,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+8,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **2,402** damage to **__player__**! It was not very effective... **__player__** restores **6,213** HP due to **Regeneration**! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __14__%! **__player__**'s **CARD** uses **Elemental Drain**, draining the target, dealing __8,190__ damage and healing itself for __3276__ HP! **__player__** has won the battle!"
+]
+},
+"3 cards, 3 actives vs Rising Resolve": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **3,709** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__** deals **628** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **3,709** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **1,769** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **1,025** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' DEF! **__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __828__ HP!"
+],
+[
+3,
+"**__player__** deals **7,732** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __16__%!"
+],
+[
+4,
+"**__enemy__** deals **512** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** restores **828** HP due to **Regeneration**!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+4,
+"**__player__** deals **4,550** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __16__%!"
+],
+[
+5,
+"**__enemy__** deals **700** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** restores **828** HP due to **Regeneration**!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **3,223** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** deals **700** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** restores **828** HP due to **Regeneration**!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __828__ HP!"
+],
+[
+6,
+"**__player__** deals **3,223** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, increasing all its stats by __16__%!"
+],
+[
+7,
+"**__enemy__** deals **1,554** damage to **__player__**! It was not very effective... **CRITICAL HIT!**"
+],
+[
+7,
+"**__player__** restores **1,656** HP due to **Regeneration**!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+7,
+"**__player__** deals **2,496** damage to **__enemy__**! It was super effective!"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__** deals **888** damage to **__player__**! It was not very effective..."
+],
+[
+8,
+"**__player__** restores **1,656** HP due to **Regeneration**!"
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+8,
+"**__player__** deals **2,496** damage to **__enemy__**! It was super effective!"
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__** deals **888** damage to **__player__**! It was not very effective..."
+],
+[
+9,
+"**__player__** restores **1,656** HP due to **Regeneration**!"
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__** deals **2,496** damage to **__enemy__**! It was super effective!"
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__** deals **888** damage to **__player__**! It was not very effective..."
+],
+[
+10,
+"**__player__** restores **1,656** HP due to **Regeneration**!"
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __828__ HP!"
+],
+[
+10,
+"**__player__** deals **2,496** damage to **__enemy__**! It was super effective!"
+],
+[
+10,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+10,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **888** damage to **__player__**! It was not very effective... **__player__** restores **1,656** HP due to **Regeneration**! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Regeneration**, buffing itself with a stack of **Regeneration** and healing itself for __828__ HP! **__player__** deals **2,496** damage to **__enemy__**! It was super effective! **__player__** has won the battle!"
+]
+},
+"Undying Will, Brutality, Final Verdict; crit": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **4,094** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Brutality**, surrounding all allied familiars with an aura of rage! **__player__**'s **CARD** uses **Final Verdict**, placing **__enemy__** under Judgement and finding __4__ counter(s)! **__enemy__**'s HP, ATK, DEF, SPD decreased by __12__%! **__enemy__**'s Mana Regen decreased by __20__%!"
+],
+[
+1,
+"**__player__** deals **829** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **6,307** damage to **__player__**! It was not very effective... **CRITICAL HIT!**"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__** deals **829** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **3,604** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** has activated **Undying Will** and becomes invulnerable to damage!"
+],
+[
+3,
+"**__player__**'s **Undying Will** resolves, reviving itself with __20__% HP and increasing its damage dealt by __40__%!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Brutality**, dealing __8262__ **True** damage to all enemy familiars, and healing for __1652__ HP!"
+],
+[
+3,
+"**__player__** deals **1,160** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **3,604** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Final Verdict**, delivering the verdict and dealing __19,557__ **True** damage to **__enemy__** from __4__ Judgement counter(s)!"
+],
+[
+4,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+4,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **3,604** damage to **__player__**! It was not very effective... **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Final Verdict**, delivering the verdict and dealing __19,557__ **True** damage to **__enemy__** from __4__ Judgement counter(s)! **__player__** has won the battle!"
+]
+},
+"Undying Will, Brutality, Final Verdict": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **4,094** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Brutality**, surrounding all allied familiars with an aura of rage! **__player__**'s **CARD** uses **Final Verdict**, placing **__enemy__** under Judgement and finding __4__ counter(s)! **__enemy__**'s HP, ATK, DEF, SPD decreased by __12__%! **__enemy__**'s Mana Regen decreased by __20__%!"
+],
+[
+1,
+"**__player__** deals **829** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **3,604** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__** deals **829** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **3,604** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Brutality**, dealing __6668__ **True** damage to all enemy familiars, and healing for __1333__ HP!"
+],
+[
+3,
+"**__player__** deals **829** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **3,604** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** has activated **Undying Will** and becomes invulnerable to damage!"
+],
+[
+4,
+"**__player__**'s **Undying Will** resolves, reviving itself with __20__% HP and increasing its damage dealt by __40__%!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Final Verdict**, delivering the verdict and dealing __19,557__ **True** damage to **__enemy__** from __4__ Judgement counter(s)!"
+]
+],
+"last_round": [
+4,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **3,604** damage to **__player__**! It was not very effective... **__player__** has activated **Undying Will** and becomes invulnerable to damage! **__player__**'s **Undying Will** resolves, reviving itself with __20__% HP and increasing its damage dealt by __40__%! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Final Verdict**, delivering the verdict and dealing __19,557__ **True** damage to **__enemy__** from __4__ Judgement counter(s)! **__player__** has won the battle!"
+]
+},
+"Arcane Affinity with advantage": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **3,097** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __1777__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, increasing the elemental damage multiplier by __34__%! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective!"
+],
+[
+1,
+"**__player__** deals **776** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **2,044** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __1777__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **2,011** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **1,126** damage to **__player__**! It was not very effective... **CRITICAL HIT!**"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __1777__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective!"
+],
+[
+3,
+"**__player__** deals **2,011** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **643** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __1579__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective!"
+],
+[
+4,
+"**__player__** deals **2,011** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **643** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __643__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **2,011** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+5,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **643** damage to **__player__**! It was not very effective... **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __643__ HP! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2782__ **Fire** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, but it failed! **__player__** deals **2,011** damage to **__enemy__**! It was super effective! **__player__** has won the battle!"
+]
+},
+"Arcane Affinity with disadvantage": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Rising Resolve**, restoring __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **8,881** damage to **__player__**! It was super effective!"
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Arcane Affinity**, increasing the elemental damage multiplier by __30__%! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __486__ **Ground** damage to all enemies! It was not very effective... **__player__**'s **CARD** uses **Life Sap**, inflicting __1,111__ damage to **__enemy__**, and heals for __1777__ HP!"
+],
+[
+1,
+"**__player__** deals **166** damage to **__enemy__**! It was not very effective..."
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **9,770** damage to **__player__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has won the battle!"
+]
+],
+"last_round": [
+2,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **9,770** damage to **__player__**! It was super effective! **__enemy__** has won the battle!"
+]
+},
+"Recoil, 2 actives vs Restricted Instinct": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__** deals **2,311** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Recoil**, inflicting a stack of **Recoil** on **__enemy__**!"
+],
+[
+1,
+"**__player__** deals **910** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Restricted Instinct**, inflicting a stack of **Silence** on **__player__** and permanently decreasing its Mana Regen by __20__%!"
+],
+[
+2,
+"**__enemy__** deals **2,311** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **1,851** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **1,026** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__** deals **1,851** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **1,026** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' DEF!"
+],
+[
+4,
+"**__player__** deals **5,342** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **421** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__** deals **5,342** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__**'s **CARD** uses **Restricted Instinct**, inflicting a stack of **Silence** on **__player__** and permanently decreasing its Mana Regen by __20__%!"
+],
+[
+6,
+"**__enemy__** deals **421** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__** deals **5,342** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** deals **421** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+7,
+"**__player__** deals **5,342** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+7,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **421** damage to **__player__**! It was not very effective... **__enemy__** is affected by **Recoil**, taking __852__ damage! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Trick Room**, but it failed! **__player__** deals **5,342** damage to **__enemy__**! It was super effective! **__player__** has won the battle!"
+]
+},
+"Recoil, 1 active vs Restricted Instinct": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__** deals **2,309** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Recoil**, inflicting a stack of **Recoil** on **__enemy__**! **__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1817__ HP!"
+],
+[
+1,
+"**__player__** deals **961** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Restricted Instinct**, inflicting a stack of **Silence** on **__player__** and permanently decreasing its Mana Regen by __20__%!"
+],
+[
+2,
+"**__enemy__** deals **4,041** damage to **__player__**! It was not very effective... **CRITICAL HIT!**"
+],
+[
+2,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1817__ HP! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' DEF!"
+],
+[
+2,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **949** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1817__ HP!"
+],
+[
+3,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **949** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1817__ HP!"
+],
+[
+4,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__**'s **CARD** uses **Restricted Instinct**, inflicting a stack of **Silence** on **__player__** and permanently decreasing its Mana Regen by __20__%!"
+],
+[
+5,
+"**__enemy__** deals **949** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1817__ HP!"
+],
+[
+5,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** deals **949** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __1061__ HP!"
+],
+[
+6,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** deals **949** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__enemy__** is affected by **Recoil**, taking __852__ damage!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __949__ HP!"
+],
+[
+7,
+"**__player__** deals **2,769** damage to **__enemy__**! It was super effective!"
+]
+],
+"last_round": [
+7,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **949** damage to **__player__**! It was not very effective... **__enemy__** is affected by **Recoil**, taking __852__ damage! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Life Sap**, inflicting __1,136__ damage to **__enemy__**, and heals for __949__ HP! **__player__** deals **2,769** damage to **__enemy__**! It was super effective! **__player__** has won the battle!"
+]
+},
+"Reversion triggers in round 3": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **3,460** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Arcane Affinity**, increasing the elemental damage multiplier by __30__%! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+1,
+"**__player__** deals **691** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+2,
+"**__enemy__** deals **2,422** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+3,
+"**__enemy__** deals **595** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Reversion**, and reverts the stats of all familiars back to their base stats! **__player__** increases its DEF/SPD by __24__% after the reset!"
+],
+[
+3,
+"**__player__** deals **691** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __691__ HP!"
+],
+[
+4,
+"**__enemy__** deals **1,953** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+4,
+"**__player__** deals **691** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+5,
+"**__enemy__** deals **1,953** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+5,
+"**__player__** deals **3,653** damage to **__enemy__**! It was super effective! **CRITICAL HIT!**"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+6,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+6,
+"**__enemy__** managed to evade **__player__**'s attack! **__enemy__** takes no damage this turn!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+7,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+7,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+8,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+8,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+9,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+9,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+10,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+10,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+11,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+11,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+11,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+11,
+"**__player__** strikes back fiercely!"
+],
+[
+11,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2420__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+11,
+"**__player__** deals **2,087** damage to **__enemy__**! It was super effective!"
+],
+[
+12,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+12,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+12,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+12,
+"**__enemy__** has won the battle!"
+]
+],
+"last_round": [
+12,
+"**__enemy__** has faster speed! It goes first! **__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP! **__enemy__** deals **480** damage to **__player__**! It was not very effective... **__enemy__** has won the battle!"
+]
+},
+"Reversion triggers in round 2": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __0__ HP!"
+],
+[
+1,
+"**__enemy__** deals **3,466** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Arcane Affinity**, increasing the elemental damage multiplier by __30__%! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+1,
+"**__player__** deals **690** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+2,
+"**__enemy__** deals **2,426** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Reversion**, and reverts the stats of all familiars back to their base stats! **__player__** increases its DEF/SPD by __24__% after the reset! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+3,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+3,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+4,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+4,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+5,
+"**__enemy__** deals **841** damage to **__player__**! It was not very effective... **CRITICAL HIT!**"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+6,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+6,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+7,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+7,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+8,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+8,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+9,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+9,
+"**__player__** deals **2,088** damage to **__enemy__**! It was super effective!"
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP!"
+],
+[
+10,
+"**__enemy__** deals **480** damage to **__player__**! It was not very effective..."
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective!"
+],
+[
+10,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+10,
+"**__enemy__** has faster speed! It goes first! **__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP! **__enemy__** deals **480** damage to **__player__**! It was not very effective... **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__** has won the battle!"
+]
+}
+}

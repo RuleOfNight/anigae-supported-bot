@@ -42,6 +42,9 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [NOTE] `spd_mult = clamp(spd_mình / spd_địch, 1, 1.4)`
 - [LOG] Mana tối đa = 100 x số card có talent CHỦ ĐỘNG. Card [PSV] không tính: team 3 card có 1 talent
   chủ động chỉ có 100, team 3 Celestial Blessing có 300. Celestial Blessing nâng tiếp, trần 500.
+- [LOG] So từng round tung chiêu: 10/14 trận khớp hết. 4 trận còn lại có vài lần tung chiêu lệch 1 round, đều là
+  những lần không gây hiệu ứng (hồi 0 HP, Trick Room thất bại, Silence bị Recoil chặn). Đã thử hàng nghìn biến thể
+  công thức, chưa có bản nào khớp cả 14 trận.
 - [LOG] Tin nhắn không ghi số mana, chỉ có thanh 10 vạch.
 - [LOG] `regen` = 15.5 theo công thức trên khi đánh; bị đánh nhận một nửa. Engine tái hiện đúng 14 trận (206 đòn).
   Dò từ 5 trận đầu, rồi đoán đúng luôn 7/8 trận mới. Mọi giá trị 15.1-15.9 đều khớp mọi trận.
@@ -135,3 +138,10 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [?] "Tăng damage gây ra" chỉ áp dụng cho đòn thường (đã thấy ở Undying Will).
 - [?] Lucky Coin / Unlucky Coin: số xúc xắc nhân thêm 10 theo thang trong trận.
 - [?] Devour: phần tăng theo chênh lệch base HP chưa có công thức. Miracle Injection: mỗi stat nhận đủ x2.
+
+## Tin nhắn trận đấu
+
+- [LOG] `narrator.py` dựng lại từng câu. So với 14 trận đã ghi (`recorded_lines.json`): 621/629 câu giống hệt, 8 câu lệch
+  đều do các lần tung chiêu lệch 1 round ở mục Mana.
+- [LOG] Đầu round 20 trận dừng và địch được tính thắng.
+- [?] Talent chưa có log thì câu chữ do bot tự ghép từ thay đổi thật trong engine, không phải nguyên văn của game.

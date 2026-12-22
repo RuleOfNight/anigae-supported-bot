@@ -13,11 +13,11 @@ from .talents import ACTIVE, PASSIVE, SETUP, STATS, SUPPORTED, UNVERIFIED, floor
 
 RARITY = {"Common": 1.2, "Uncommon": 1.4, "Rare": 1.6, "SR": 1.8, "UR": 2.0}
 
-MAX_ROUNDS = 19  # the battle is over when round 20 starts
+MAX_ROUNDS = 19  # the enemy wins as soon as round 20 starts
 CRIT_CHANCE, CRIT_MULT, EVADE_CHANCE = 0.05, 1.75, 0.01
 RESIST_CHANCE = 0.15
 ENEMY_SKILL_CAP = 5000
-MANA_REGEN = 15.5  # 15.1-15.9 all reproduce every recorded battle
+MANA_REGEN = 15.5  # 15.1-15.9 give the same damage as every recorded battle; see COMBAT_NOTES.md
 
 BEATS = {
     ("Water", "Fire"), ("Fire", "Grass"), ("Grass", "Ground"), ("Ground", "Electric"),
@@ -113,6 +113,7 @@ class Side:
         self.stored = self.taken_now = self.taken_last = self.dealt_total = 0
         self.once: set = set()
         self.used: set = set()  # talents limited to one use per turn
+        self.heal_calls: list[int] = []  # reset by the narrator before each talent
         self.on_heal: list = []
         self.on_gain: list = []
 
@@ -173,6 +174,7 @@ class Side:
         if healed <= 0:
             return
         self.hp += healed
+        self.heal_calls.append(healed)
         if not silent:
             for react in self.on_heal:
                 react(healed)
@@ -181,7 +183,8 @@ class Side:
 class Battle:
     """`rolls(kind, attacker)` returns whether "evade" or "crit" happens; tests script it."""
 
-    def __init__(self, player: Side, enemy: Side, rng: random.Random | None = None, rolls=None):
+    def __init__(self, player: Side, enemy: Side, rng: random.Random | None = None, rolls=None,
+                 narrator=None):
         self.player, self.enemy = player, enemy
         self.rng = rng or random.Random()
         self.rolls = rolls or self._roll
@@ -189,6 +192,8 @@ class Battle:
         self.statuses_blocked = False  # Recoil keeps every other status out
         self.cursed = False
         self.log: list[dict] = []
+        self.narrator = narrator
+        self.hits: list[tuple] = []  # (source, target, damage, element, multiplier) of the current talent
         for me, foe in ((player, enemy), (enemy, player)):
             for index, card in enumerate(me.cards):
                 if card.talent in SETUP:
@@ -204,14 +209,23 @@ class Battle:
         return source.smoke > 0 and self.rng.random() < 0.5
 
     def run(self) -> dict:
+        tell = self.narrator
+        if tell:
+            tell.opening(self)
         for self.round in range(1, MAX_ROUNDS + 1):
             order = [self.player, self.enemy]
             order.sort(key=lambda side: (side.frozen_since > 0, -side.stat["spd"]))
-            if self._turn(*order) or self._turn(*reversed(order)):
+            if self._turn(*order, first=True) or self._turn(*reversed(order), first=False):
                 break
+        else:
+            self.round += 1
+            if tell:
+                tell.order(self, max(self.player, self.enemy, key=lambda side: side.stat["spd"]), first=True)
+        if tell:
+            tell.finish(self)
         return {
             "won": not self.enemy.alive,
-            "rounds": self.round,
+            "rounds": min(self.round, MAX_ROUNDS),
             "damage": self.player.dealt_total,
             "player_hp": max(0, self.player.hp),
             "enemy_hp": max(0, self.enemy.hp),
@@ -225,8 +239,10 @@ class Battle:
         """Deal talent damage and return it. Without `element` the element chart is ignored."""
         if self._smoked(source):
             return 0
+        multiplier = 1.0
         if element:
-            amount *= element_multiplier([element], target.elements, source.element_boost)
+            multiplier = element_multiplier([element], target.elements, source.element_boost)
+            amount *= multiplier
         if not true:
             amount *= target.taken_mult * (1 - target.manipulation)
         if target.endurance:
@@ -234,6 +250,7 @@ class Battle:
         if capped and not source.is_player:
             amount = min(amount, ENEMY_SKILL_CAP)
         dealt = self._damage(source, target, amount)
+        self.hits.append((source, target, dealt, element or ("True" if true else None), multiplier))
         if source.spellvamp:
             before = source.hp
             source.heal(dealt * source.spellvamp)
@@ -259,20 +276,22 @@ class Battle:
         self.player.element_boost += percent
         self.enemy.element_boost += percent
 
-    @staticmethod
-    def start_undying(side: Side) -> None:
+    def start_undying(self, side: Side) -> None:
         if side.undying:
             return
         for index, card in enumerate(side.cards):
             if card.talent == "Undying Will" and side.first("undying", index):
                 side.undying = card
+                if self.narrator:
+                    self.narrator.undying(side)
                 return
 
-    @staticmethod
-    def revive(side: Side) -> None:
+    def revive(self, side: Side) -> None:
         card, side.undying = side.undying, None
         side.hp = floor(side.max_hp * card.pct(10))
         side.dealt_mult *= 1 + card.pct(20)
+        if self.narrator:
+            self.narrator.revived(self, side, card)
 
     # -- internals ----------------------------------------------------------
 
@@ -300,7 +319,10 @@ class Battle:
         if target.hp <= 0:
             self.start_undying(target)
 
-    def _turn(self, me: Side, foe: Side) -> bool:
+    def _turn(self, me: Side, foe: Side, first: bool = False) -> bool:
+        tell = self.narrator
+        if tell and first:
+            tell.order(self, me, first=True)
         me.used.clear()
         me.taken_last, me.taken_now = me.taken_now, 0
         me.expire_buffs()
@@ -308,11 +330,20 @@ class Battle:
         if me.undying:
             self.revive(me)
         if me.regen_stacks:
+            before = me.hp
             me.heal(floor(me.max_hp * 0.075) * me.regen_stacks)
+            if tell and me.hp > before:
+                tell.tick(self, me, "Regeneration", me.hp - before, heal=True)
+        if tell and not first:
+            tell.order(self, me, first=False)
         if me.stunned:
             me.stunned = False
+            if tell:
+                tell.stunned(self, me)
         else:
             self._use_talents(me, foe)
+            if tell:
+                tell.end_talents(self)
             if me.alive and foe.alive:
                 self._attack(me, foe)
         me.smoke = max(0, me.smoke - 1)
@@ -325,34 +356,47 @@ class Battle:
             if me.silence or not (me.alive and foe.alive):
                 return
             if card.talent in PASSIVE:
-                PASSIVE[card.talent](self, me, foe, card, index)
+                self._use(PASSIVE, me, foe, card, index)
         while me.actives and me.mana >= 100 and not me.silence and me.alive and foe.alive:
             card = me.actives[me.next_cast % len(me.actives)]
             me.next_cast += 1
             me.mana -= 100
-            ACTIVE[card.talent](self, me, foe, card, 0)
+            self._use(ACTIVE, me, foe, card, 0)
             if self.cursed:
                 self.lose_hp(me, me.max_hp * 0.15)
 
+    def _use(self, table: dict, me: Side, foe: Side, card: Card, index: int) -> None:
+        self.hits.clear()
+        before = self.narrator.before(me, foe) if self.narrator else None
+        table[card.talent](self, me, foe, card, index)
+        if self.narrator:
+            self.narrator.used(self, me, foe, card, before, self.hits)
+
     def _suffer_statuses(self, me: Side, foe: Side) -> None:
         cap = math.inf if foe.is_player else ENEMY_SKILL_CAP
-        for share in (me.recoil, min(0.35, 0.05 + 0.05 * me.poison) if me.poison else 0, 0.10 * me.burn):
+        for name, share in (("Recoil", me.recoil), ("Poison", min(0.35, 0.05 + 0.05 * me.poison) if me.poison else 0),
+                            ("Blaze", 0.10 * me.burn)):
             if share and me.alive and foe.alive:
-                self._damage(foe, me, min(cap, me.max_hp * share))
+                self._status_damage(foe, me, name, min(cap, me.max_hp * share))
         if me.bomb and me.alive and foe.alive:
             me.bomb[0] -= 1
             if me.bomb[0] <= 0:
                 damage, me.bomb = me.bomb[1], None
-                self._damage(foe, me, damage)
+                self._status_damage(foe, me, "Time Bomb", damage)
+
+    def _status_damage(self, source: Side, target: Side, name: str, amount: float) -> None:
+        dealt = self._damage(source, target, amount)
+        if self.narrator:
+            self.narrator.tick(self, target, name, dealt)
 
     def _attack(self, me: Side, foe: Side) -> None:
         evaded = self.rolls("evade", me)
         crit = not evaded and self.rolls("crit", me)
-        damage = 0
+        damage, multiplier = 0, element_multiplier(me.elements, foe.elements, me.element_boost)
         if not evaded:
             defence = foe.stat["def"]
             raw = ((me.start["atk"] / defence) * (me.stat["atk"] / 2.9) + 220000 / defence) / 3
-            raw *= element_multiplier(me.elements, foe.elements, me.element_boost)
+            raw *= multiplier
             raw *= (me.crit_mult if crit else 1) * me.dealt_mult * (1 + me.manipulation)
             raw *= foe.taken_mult * (1 - foe.manipulation) * (0.35 if foe.endurance else 1)
             damage = self._damage(me, foe, raw)
@@ -363,6 +407,8 @@ class Battle:
             "round": self.round, "attacker": me.name, "damage": damage, "crit": crit, "evaded": evaded,
             "player": self._snapshot(self.player), "enemy": self._snapshot(self.enemy),
         })
+        if self.narrator:
+            self.narrator.attack(self, me, foe, damage, multiplier, crit, evaded)
 
     @staticmethod
     def _snapshot(side: Side) -> list[int]:
@@ -384,14 +430,18 @@ class Battle:
         side.mana = min(side.max_mana, side.mana + gain)
 
 
-def simulate(player_cards: list[Card], enemy_card: Card, runs: int = 500, seed: int | None = None,
-             enemy_multiplier: float = 1.0) -> dict:
-    """Fight `runs` battles and summarise them."""
+def check_cards(player_cards: list[Card], enemy_card: Card) -> None:
     for card in [*player_cards, enemy_card]:
         if card.talent and card.talent not in SUPPORTED:
             raise ValueError(f"Chưa hỗ trợ talent: {card.talent}")
     if not 1 <= len(player_cards) <= 4:
         raise ValueError("Team cần 1-4 card.")
+
+
+def simulate(player_cards: list[Card], enemy_card: Card, runs: int = 500, seed: int | None = None,
+             enemy_multiplier: float = 1.0) -> dict:
+    """Fight `runs` battles and summarise them."""
+    check_cards(player_cards, enemy_card)
     rng = random.Random(seed)
     results = [
         Battle(Side("player", player_cards, True), Side("enemy", [enemy_card], False, enemy_multiplier), rng).run()

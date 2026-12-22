@@ -21,7 +21,7 @@ def build_side(name, data):
     return engine.Side(name, cards, is_player=name == "player")
 
 
-def replay(battle):
+def replay_rolls(battle):
     recorded = iter(battle["attacks"])
     current = {}
 
@@ -31,7 +31,12 @@ def replay(battle):
             return current["hit"]["evaded"]
         return current["hit"]["crit"]
 
-    return engine.Battle(build_side("player", battle["player"]), build_side("enemy", battle["enemy"]), rolls=rolls).run()
+    return rolls
+
+
+def replay(battle):
+    return engine.Battle(build_side("player", battle["player"]), build_side("enemy", battle["enemy"]),
+                         rolls=replay_rolls(battle)).run()
 
 
 class ReplayTest(unittest.TestCase):

@@ -13,6 +13,7 @@ from db_methods import cards
 
 def doc(name, element, stats, talent, description=""):
     return {"card_name": name, "card_element": element, "card_talent": talent, "card_talent_description": description,
+            "card_picture": f"https://example.com/{len(name)}.png",
             **{f"card_{key}": str(value) for key, value in zip(("hp", "atk", "def", "spd"), stats)}}
 
 
@@ -41,38 +42,88 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         for target in (
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
-            patch.object(breach_simulator, "RUNS", 20),
+            patch.object(breach_simulator, "FRAME_SECONDS", 0),
         ):
             target.start()
             self.addCleanup(target.stop)
 
     async def run_command(self, team, boss="Vladilena Milize", **options):
-        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), response=AsyncMock(), followup=AsyncMock())
+        """Run the slash command and return the text of every version of the message."""
+        self.message, self.views = AsyncMock(), []
+        self.message.edit.side_effect = lambda view, **_: self.record(view)
+        user = SimpleNamespace(id=7, display_name="my_clan")
+        interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=user, response=AsyncMock(), followup=AsyncMock())
+
+        async def send(content=None, view=None, **_):
+            self.record(view) if view else self.views.append(content)
+            return self.message
+
+        interaction.followup.send.side_effect = send
         cog = breach_simulator.BreachSimulator()
         await cog.breach_sim.callback(cog, interaction, boss, team, **options)
         interaction.response.defer.assert_awaited_once()
-        call = interaction.followup.send.await_args
-        if "view" not in call.kwargs:
-            return call.args[0]
-        call.kwargs["view"].to_components()
-        return "\n".join(item.content for item in call.kwargs["view"].walk_children() if isinstance(item, discord.ui.TextDisplay))
+        return self.views
 
-    async def test_tag_team_uses_the_saved_phase(self):
-        text = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
-        for part in ("Tag", "Vladilena Milize", "Enraged", "**Kanade** UR A3F1 · Trick Room (ATK)", "Trick Room (DEF)",
-                     "SR A4 · Regeneration", "A1H · Lucky Coin", "Impossible", "Nên đánh", "chưa kiểm chứng: Lucky Coin"):
-            self.assertIn(part, text)
-        self.assertLess(len(text), 4000)
+    def record(self, view):
+        view.to_components()
+        text = "\n".join(item.content for item in view.walk_children() if isinstance(item, discord.ui.TextDisplay))
+        self.assertLessEqual(len(text), 4000)
+        self.views.append(text)
+        self.last_view = view
 
-    async def test_solo_against_a_herald_ignores_the_phase(self):
-        text = await self.run_command("A3 Kanade, A4 Priscilla", boss="Herald Of Damnation", phase="Collapse")
-        self.assertIn("Solo", text)
-        self.assertIn("Herald Of Damnation", text)
-        self.assertIn("Phase **Herald**", text)
+    async def test_tag_battle_plays_like_the_game(self):
+        views = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
+        self.assertIn("4v1 Breach Battle! · Medium · Enraged", views[0])
+        self.assertIn("**__Team my\\_clan__**", views[0])
+        self.assertIn("**[Round 1]**\n➤ ", views[1])
+        self.assertIn("goes first!", views[1])
+        self.assertIn("\n➤ ", views[2])
+        self.assertTrue(any("**Kanade** uses **Trick Room** <:Trick_Room:" in text for text in views))
+        self.assertIn("| **Winner:** ", views[-1])
+        self.assertIn("has won the battle!", views[-1])
+        self.assertIn("Total damage", views[-1])
+        self.assertIn("chưa có log thật để đối chiếu: Lucky Coin", views[-1])
+        self.assertGreater(len(views), 8)
+        gallery = next(item for item in self.last_view.walk_children() if isinstance(item, discord.ui.MediaGallery))
+        self.assertEqual(len(gallery.items), 5)
+
+    async def test_herald_ignores_the_phase(self):
+        views = await self.run_command("A3 Kanade, A4 Priscilla", boss="Herald Of Damnation", phase="Collapse", difficulty="hard")
+        self.assertIn("2v1 Breach Battle! · Hard · Herald", views[0])
+        self.assertIn("Herald Of Damnation", views[0])
+
+    async def test_only_the_owner_can_skip(self):
+        await self.run_command("A3 Kanade")
+        view = self.last_view
+        view.show(0)
+        other = SimpleNamespace(user=SimpleNamespace(id=8), response=AsyncMock())
+        await view._skip(other)
+        other.response.send_message.assert_awaited_once()
+        self.assertFalse(view.skipped.is_set())
+        await view._skip(SimpleNamespace(user=SimpleNamespace(id=7), response=AsyncMock()))
+        self.views.clear()
+        with patch.object(breach_simulator, "FRAME_SECONDS", 5):
+            await view.play(self.message)
+        self.assertEqual(len(self.views), 1)
+        self.assertIn("Winner", self.views[0])
+
+    async def test_deleted_message_stops_the_battle(self):
+        await self.run_command("A3 Kanade")
+        self.message.edit.side_effect = discord.NotFound(SimpleNamespace(status=404, reason="gone"), "gone")
+        self.message.edit.reset_mock()
+        await self.last_view.play(self.message)
+        self.message.edit.assert_awaited_once()
+
+    def test_bars(self):
+        count = lambda share: breach_simulator.health_bar(share).count(":hp_empty:")
+        self.assertEqual([count(share) for share in (0.998, 0.77, 0.51, 0.47, 0.18, 0.05)], [0, 2, 4, 5, 7, 8])
+        self.assertIn("right_head_green", breach_simulator.health_bar(1))
+        self.assertEqual(breach_simulator.mana_bar(150, 300), "🟦" * 5 + "⬛" * 5)
+        self.assertEqual(breach_simulator.mana_bar(0, 0), "⬛" * 10)
 
     async def test_phase_defaults_to_chaos_without_saved_data(self):
         self.saved = {}
-        self.assertIn("Phase **Chaos**", await self.run_command("A3 Kanade"))
+        self.assertIn("· Chaos", (await self.run_command("A3 Kanade"))[0])
 
     async def test_boss_suggestions(self):
         async def suggest(text):
@@ -86,10 +137,10 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([sum(card.stats[key] for card in team) for key in ("hp", "atk", "def", "spd")], [1104, 1018, 1022, 1012])
 
     async def test_user_mistakes_get_a_message(self):
-        self.assertIn("Không tìm thấy card: `Nobody`", await self.run_command("A3 Nobody"))
-        self.assertIn("Không hiểu `Kanade`", await self.run_command("Kanade"))
-        self.assertIn("Bonus clan", await self.run_command("A3 Kanade", clan_bonus="x"))
-        self.assertIn("Không tìm thấy boss", await self.run_command("A3 Kanade", boss="Nobody"))
+        self.assertIn("Không tìm thấy card: `Nobody`", (await self.run_command("A3 Nobody"))[0])
+        self.assertIn("Không hiểu `Kanade`", (await self.run_command("Kanade"))[0])
+        self.assertIn("Bonus clan", (await self.run_command("A3 Kanade", clan_bonus="x"))[0])
+        self.assertIn("Không tìm thấy boss", (await self.run_command("A3 Kanade", boss="Nobody"))[0])
 
     async def test_extension_registers_a_valid_slash_command(self):
         bot = commands.Bot(command_prefix="5", intents=discord.Intents.none())

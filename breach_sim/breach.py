@@ -8,11 +8,13 @@ the Mongo `cards` collection, so its documents can be passed in directly.
 from __future__ import annotations
 
 import json
+import random
 import re
 import sys
 from pathlib import Path
 
 from . import engine
+from .narrator import Narrator
 
 # (enemy stats, contribution) from the official Breach page
 DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10), "impossible": (1.50, 1.25)}
@@ -102,6 +104,20 @@ def boss(doc: dict, element: str | None = None) -> engine.Card:
     return card_from_doc({**doc, "card_element": element or doc["card_element"]}, level=BOSS_LEVEL)
 
 
+def _enemy_multiplier(phase: str, difficulty: str, tag: bool) -> float:
+    return DIFFICULTY[difficulty][0] * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
+
+
+def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", difficulty: str = "medium",
+          team_name: str = "Team", emoji=lambda talent: "", seed: int | None = None) -> tuple[dict, list[dict]]:
+    """One battle: its result, and the frames of the message AniGame would show. Four cards are a Tag Battle."""
+    engine.check_cards(team, enemy)
+    narrator = Narrator(emoji)
+    enemy_side = engine.Side(enemy.name, [enemy], False, _enemy_multiplier(phase, difficulty, len(team) == 4))
+    battle = engine.Battle(engine.Side(team_name, team, True), enemy_side, random.Random(seed), narrator=narrator)
+    return battle.run(), narrator.frames
+
+
 def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", difficulty: str = "medium",
                     tag: bool = True, herald_stacks: int = 0, runs: int = 500, seed: int | None = None) -> dict:
     """`herald_stacks` (0-20) each add 0.25% final damage against the World-Ender."""
@@ -109,10 +125,8 @@ def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "c
         raise ValueError("Tag dùng tối đa 4 card, solo tối đa 3 card.")
     if not 0 <= herald_stacks <= 20:
         raise ValueError("herald_stacks phải từ 0 đến 20.")
-    stats, contribution = DIFFICULTY[difficulty]
-    multiplier = stats * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
-    result = engine.simulate(team, enemy, runs, seed, multiplier)
-    credit = contribution * (TAG_CREDIT_EACH if tag else 1) * (1 + 0.0025 * herald_stacks)
+    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag))
+    credit = DIFFICULTY[difficulty][1] * (TAG_CREDIT_EACH if tag else 1) * (1 + 0.0025 * herald_stacks)
     result["credit_each"] = result["average_damage"] * credit
     return result
 
