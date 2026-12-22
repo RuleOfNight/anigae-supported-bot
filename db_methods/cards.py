@@ -182,6 +182,13 @@ async def find_card_for_simulation(card_name):
     return min(found, key=lambda card: len(card["card_name"]), default=None)
 
 
+async def search_card_names(text, limit):
+    cursor = get_cards_collection().find(
+        {"card_name": {"$regex": re.escape(text.strip()), "$options": "i"}}, {"card_name": 1, "_id": 0}
+    ).sort("card_name", 1).limit(limit)
+    return [card["card_name"] for card in await cursor.to_list(length=limit)]
+
+
 async def raid_search_list_from_db(price_limit, excluded_events=None):
     if excluded_events is None:
         excluded_events = []
