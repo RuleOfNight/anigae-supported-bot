@@ -239,7 +239,7 @@ class Battle:
         """Deal talent damage and return it. Without `element` the element chart is ignored.
 
         True damage ignores "damage taken" changes. `boosted=False` also ignores the source's
-        "damage dealt" bonus, which recordings show for Brutality and Final Verdict.
+        "damage dealt" bonus: recorded for Brutality and Final Verdict, likely for Devour.
         """
         if self._smoked(source):
             return 0
@@ -309,7 +309,6 @@ class Battle:
         if target.reflect and amount:
             reflected = floor(amount * target.reflect)
             amount -= reflected
-            reflected = floor(reflected * target.dealt_mult)
             if not target.is_player:
                 reflected = min(reflected, ENEMY_SKILL_CAP)
             self._take(target, source, reflected)

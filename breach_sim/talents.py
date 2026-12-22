@@ -120,7 +120,7 @@ def celestial_blessing(b, me, foe, card, i):
 def devour(b, me, foe, card, i):
     # The text gives no formula for the bonus; assumed the relative base HP lead.
     lead = max(0, me.start["hp"] / foe.start["hp"] - 1)
-    b.skill(me, foe, me.max_hp * card.pct(5) * (1 + lead), true=True)
+    b.skill(me, foe, me.max_hp * card.pct(5) * (1 + lead), true=True, boosted=False)
     me.max_hp += floor(me.start["hp"] * card.pct(8))
 
 
@@ -161,9 +161,14 @@ def freeze(b, me, foe, card, i):
     foe.lower("atk", card.pct(10))
 
 
+def coin(b, me, card, per_side: int) -> int:
+    """Stat amount of one roll. Undying Will's damage bonus raises it too; the x10 battle scale is assumed."""
+    return floor(b.rng.randint(1, floor(20 * card.rarity_multiplier)) * per_side * 10 * me.dealt_mult)
+
+
 @active("Lucky Coin")
 def lucky_coin(b, me, foe, card, i):
-    amount = b.rng.randint(1, floor(20 * card.rarity_multiplier)) * 3 * 10  # x10 battle scale is assumed
+    amount = coin(b, me, card, 3)
     key = b.rng.choice(STATS)
     if key == "hp":
         me.max_hp += amount
@@ -174,7 +179,7 @@ def lucky_coin(b, me, foe, card, i):
 
 @active("Unlucky Coin")
 def unlucky_coin(b, me, foe, card, i):
-    amount = b.rng.randint(1, floor(20 * card.rarity_multiplier)) * 2 * 10  # x10 battle scale is assumed
+    amount = coin(b, me, card, 2)
     key = b.rng.choice(STATS)
     if key == "hp":
         foe.max_hp = max(1, foe.max_hp - amount)

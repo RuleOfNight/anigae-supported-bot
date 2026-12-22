@@ -4,6 +4,7 @@ Only crit and evade rolls come from the recording. Damage, healing, stats and
 the round in which each talent is cast must all come out of the engine.
 """
 import json
+import random
 import unittest
 from pathlib import Path
 
@@ -77,7 +78,7 @@ class RuleTest(unittest.TestCase):
                      for base, rarity, asc, fam in cards]
             self.assertEqual([sum(card[key] for card in stats) for key in engine.STATS], expected)
 
-    def test_damage_dealt_bonus_covers_every_source_but_recoil(self):
+    def test_what_the_damage_dealt_bonus_covers(self):
         def battle(talent, bonus):
             team = [engine.Card("A", "Neutral", dict.fromkeys(engine.STATS, 1000), talent)]
             boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 5000), "Protector")
@@ -100,14 +101,34 @@ class RuleTest(unittest.TestCase):
             fight = battle("Reflector", bonus)
             fight.player.reflect = 0.23
             fight._damage(fight.enemy, fight.player, 5000)
-            self.assertEqual(fight.player.hp, 10000 - 3850)  # the bonus does not reduce the hit taken
             return fight.player.dealt_total
 
         for talent in ("Life Sap", "Elemental Drain", "Vengeance"):
             self.assertAlmostEqual(skill(talent, 1.4), skill(talent, 1) * 1.4, delta=1)
-        self.assertEqual((reflected(1), reflected(1.4)), (1150, 1610))
+        for talent in ("Devour", "Final Verdict", "Brutality"):
+            fights = [battle(talent, bonus) for bonus in (1, 1.4)]
+            for fight in fights:
+                fight.round, fight.player.stored, fight.player.verdict = 6, 5000, (3, 0.2)
+                fight.player.once.add(("verdict",))
+                fight._use_talents(fight.player, fight.enemy)
+            self.assertGreater(fights[0].player.dealt_total, 0)
+            self.assertEqual(fights[0].player.dealt_total, fights[1].player.dealt_total)
+        self.assertEqual((reflected(1), reflected(1.4)), (1150, 1150))
         self.assertAlmostEqual(status("burn", 1, 1.4), status("burn", 1, 1) * 1.4, delta=1)
         self.assertEqual(status("recoil", 0.03, 1.4), status("recoil", 0.03, 1))
+
+    def test_undying_will_raises_coin_rolls(self):
+        def changed(talent, bonus):
+            cards = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 1000), talent)]
+            boss = engine.Card("Boss", "Fire", dict.fromkeys(engine.STATS, 1000), "Protector")
+            fight = engine.Battle(engine.Side("Team", cards, True), engine.Side("Boss", [boss], False), random.Random(3))
+            fight.player.dealt_mult, fight.player.mana, fight.round = bonus, 100, 1
+            fight._use_talents(fight.player, fight.enemy)
+            return sum(abs(side.stat[key] - 10000) for side in (fight.player, fight.enemy) for key in ("atk", "def", "spd")) \
+                + sum(abs(side.max_hp - 10000) for side in (fight.player, fight.enemy))
+        for talent in ("Lucky Coin", "Unlucky Coin"):
+            self.assertGreater(changed(talent, 1), 0)
+            self.assertAlmostEqual(changed(talent, 1.4), changed(talent, 1) * 1.4, delta=1)
 
     def test_every_supported_talent_runs_with_four_cards(self):
         stats = {"hp": 450, "atk": 380, "def": 390, "spd": 380}

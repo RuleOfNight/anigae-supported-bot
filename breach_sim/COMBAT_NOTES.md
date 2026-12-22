@@ -135,11 +135,13 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [?] Mọi trạng thái gây damage (Poison, Burn, Time Bomb) tính ở cuối lượt của bên dính, giống Recoil.
 - [?] Poison: (5% + 5% mỗi stack) max HP, trần 35%. Burn: 10% max HP mỗi stack.
 - [?] "Giảm damage nhận" áp dụng cho đòn thường và skill thường, không áp dụng cho True damage.
-- [USER] "Tăng damage gây ra" của Undying Will áp dụng cho MỌI nguồn damage của đội: đòn thường, skill, skill True
-  damage, Reflector. Recoil không được tăng.
-- [LOG] Ngoại lệ: sau khi hồi sinh, Brutality vẫn 8,262 (59% damage đã tích) và Final Verdict vẫn 19,557 (80% max HP),
-  tức là không được tăng.
-- [?] Poison, Burn, Time Bomb cũng được tính là được tăng, theo luật "mọi nguồn".
+- [USER] "Tăng damage gây ra" của Undying Will áp dụng cho đòn thường và skill, kể cả skill True như Elemental Drain.
+- [USER] Lucky Coin và Unlucky Coin: lượng stat của mặt coin cũng được nhân theo bonus này.
+- [USER] Reflector không được tăng.
+- [USER][LOG] Brutality và Final Verdict không được tăng: sau khi hồi sinh vẫn 8,262 (59% damage đã tích) và
+  19,557 (80% max HP).
+- [?] Devour có thể cũng không được tăng (chủ repo chưa chắc), hiện tính là không.
+- [?] Recoil: chưa rõ, hiện tính là không. Poison, Burn, Time Bomb: chưa rõ, hiện tính là có.
 - [?] Omniscient Hack, Offensive Stance, Divine Fortune có cùng câu "tăng damage gây ra" nên tính giống Undying Will.
 - [?] Lucky Coin / Unlucky Coin: số xúc xắc nhân thêm 10 theo thang trong trận.
 - [?] Devour: phần tăng theo chênh lệch base HP chưa có công thức. Miracle Injection: mỗi stat nhận đủ x2.
