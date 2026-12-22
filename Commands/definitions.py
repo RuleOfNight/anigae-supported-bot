@@ -204,6 +204,7 @@ _SKILL_EMOJI_MAP = {
     "Poison":                      "<:Poison:1503396280305455144>",                   #done
     "Precision":                   "<:Precision:1503396747752374395>",                #done
     "Protector":                   "<:Protector:1503397455981576242>",                #done
+    "Radiance":                    "<:Radiance:1584790123902402560>",                 #done
     "Recoil":                      "<:Recoil:1503397132231512106>",                   #done
     "Life Sap":                    "<:Life_Sap:1503312924410908774>",                 #done
     "Reflector":                   "<:Reflector:1503312970388869191>",                #done
@@ -212,6 +213,7 @@ _SKILL_EMOJI_MAP = {
     "Restricted Instinct":         "<:Restricted_Instinct:1503391863368056942>",      #done
     "Reversion":                   "<:Reversion:1503313135287668867>",                #done
     "Rising Resolve":              "<:Rising_Resolve:1503313022586851328>",           #done
+    "Second Wind":                 "<:Second_Wind:1584790264772436016>",              #done
     "Smokescreen":                 "<:Smokescreen:1503388127367266364>",              #done
     "Soul Reservoir":              "<:Soul_Reservoir:1555203449883336744>",
     "Soul Stealer":                "<:Soul_Stealer:1503388387283959858>",             #done
