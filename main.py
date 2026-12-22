@@ -132,6 +132,8 @@ async def on_ready():
     await bot.load_extension("Commands.user_commands_slash")
     if "Commands.dredeem" not in bot.extensions:
         await bot.load_extension("Commands.dredeem")
+    if "Commands.breach_simulator" not in bot.extensions:
+        await bot.load_extension("Commands.breach_simulator")
     admin_cog = AdminCommands(bot)
     await bot.add_cog(admin_cog)
     bot.add_listener(reaction_add_listener, "on_raw_reaction_add")

@@ -1,0 +1,154 @@
+"""Clan Breach scenarios on top of the battle engine.
+
+    python -m breach_sim.breach breach_sim/example_breach.json
+
+compares the four difficulties for one team. Card fields use the names of
+the Mongo `cards` collection, so its documents can be passed in directly.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+from . import engine
+
+# (enemy stats, contribution) from the official Breach page
+DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10), "impossible": (1.50, 1.25)}
+TAG_ENEMY_STATS = 1.30
+TAG_CREDIT_EACH = 1.125  # total 2.25, split between the two players
+
+# Boss stats per phase, derived from the /dg levels in Commands/breach.py.
+# Gambit adds a random modifier the game does not document, so it is not modelled.
+PHASE = {"docile": 0.90, "chaos": 1.00, "herald": 1.00, "gambit": 1.00, "enraged": 1.20, "collapse": 0.50}
+BOSS_LEVEL, HERALD_LEVEL = 1400, 900
+HERALDS = {
+    "salvation": {"card_name": "Herald Of Salvation", "card_element": "Light", "card_talent": "Divine Blessing"},
+    "damnation": {"card_name": "Herald Of Damnation", "card_element": "Dark", "card_talent": "Restricted Instinct"},
+}
+MAX_LEVEL = {"SR": 50, "UR": 60}
+MAX_ASCENSION = {"SR": 4, "UR": 5}
+FAMILIARITY = {"": 0, "F1": 2, "F2": 4, "F3": 6, "H": 12}
+TEAM_CARD = re.compile(r"(?:(SR|UR)\s+)?A(\d)\s*(H|F[1-3])?\s+(.+)", re.IGNORECASE)
+_TALENT_NAMES = {re.sub(r"[^a-z]", "", name.lower()): name for name in engine.SUPPORTED}
+
+
+def _variant(description: str) -> str:
+    """Which stat or element this version of the talent uses, read from its text."""
+    text = re.sub(r"[*_]", "", description or "")
+    if found := re.search(r"\b(Fire|Water|Grass|Ground|Electric|Light|Dark|Neutral) damage", text):
+        return found[1]
+    if found := re.search(r"(?:familiars'|familiars to|increase the) (ATK|DEF|SPD|[A-Z][a-z]+)\b", text):
+        return found[1].lower() if found[1].isupper() else found[1]
+    return ""
+
+
+def _talent_name(raw: str) -> str:
+    """The database spells some talents differently, e.g. "Copy Cat"."""
+    name = re.sub(r"\s*\[PSV\]", "", raw or "").strip()
+    return _TALENT_NAMES.get(re.sub(r"[^a-z]", "", name.lower()), name)
+
+
+def parse_team(text: str) -> list[dict]:
+    """Read "A4 Totoro, A2H Chisa Kotegawa, SR A4 F2 Rem" (UR unless SR is given)."""
+    team = []
+    for part in filter(None, (piece.strip() for piece in text.split(","))):
+        match = TEAM_CARD.fullmatch(part)
+        if not match:
+            raise ValueError(f"Không hiểu `{part}`. Ghi dạng `A4 Totoro`, `A2H Chisa Kotegawa` hoặc `SR A4F2 Rem`.")
+        rarity, ascension, familiarity, name = match.groups()
+        rarity = (rarity or "UR").upper()
+        if int(ascension) > MAX_ASCENSION[rarity]:
+            raise ValueError(f"`{part}`: {rarity} tối đa A{MAX_ASCENSION[rarity]}.")
+        team.append({"name": name.strip(), "rarity": rarity, "ascension": int(ascension),
+                     "familiarity": FAMILIARITY[(familiarity or "").upper()]})
+    if not 1 <= len(team) <= 4:
+        raise ValueError("Team cần 1-4 card, cách nhau bằng dấu phẩy.")
+    return team
+
+
+def parse_clan_bonus(text: str) -> dict:
+    """Read "14/13/14/12" as HP/ATK/DEF/SPD percentages."""
+    values = [piece.strip() for piece in text.split("/")]
+    if len(values) != 4 or not all(value.isdecimal() and int(value) <= 100 for value in values):
+        raise ValueError("Bonus clan ghi dạng `HP/ATK/DEF/SPD`, ví dụ `14/13/14/12`.")
+    return dict(zip(engine.STATS, map(int, values)))
+
+
+def card_from_doc(doc: dict, rarity: str = "UR", level: int | None = None, ascension: int | None = None,
+                  evo: int = 3, familiarity: int = 0, clan_bonus: dict | None = None) -> engine.Card:
+    base = {key: int(doc[f"card_{key}"]) for key in engine.STATS}
+    level = MAX_LEVEL[rarity] if level is None else level
+    ascension = MAX_ASCENSION[rarity] if ascension is None else ascension
+    return engine.Card(
+        name=doc["card_name"], element=doc["card_element"],
+        stats=engine.card_stats(base, rarity, level, evo, ascension, familiarity, clan_bonus),
+        talent=_talent_name(doc["card_talent"]), rarity=rarity,
+        variant=doc.get("variant") or _variant(doc.get("card_talent_description", "")),
+    )
+
+
+def herald(name: str, element: str | None = None) -> engine.Card:
+    """Herald elements rotate between Breaches; pass the current one if it differs."""
+    doc = {**HERALDS[name], **{f"card_{key}": 90 for key in engine.STATS}}
+    if element:
+        doc["card_element"] = element
+    return card_from_doc(doc, level=HERALD_LEVEL)
+
+
+def boss(doc: dict, element: str | None = None) -> engine.Card:
+    """`element` overrides the type, which rotates during Chaos."""
+    return card_from_doc({**doc, "card_element": element or doc["card_element"]}, level=BOSS_LEVEL)
+
+
+def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", difficulty: str = "medium",
+                    tag: bool = True, herald_stacks: int = 0, runs: int = 500, seed: int | None = None) -> dict:
+    """`herald_stacks` (0-20) each add 0.25% final damage against the World-Ender."""
+    if len(team) > (4 if tag else 3):
+        raise ValueError("Tag dùng tối đa 4 card, solo tối đa 3 card.")
+    if not 0 <= herald_stacks <= 20:
+        raise ValueError("herald_stacks phải từ 0 đến 20.")
+    stats, contribution = DIFFICULTY[difficulty]
+    multiplier = stats * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
+    result = engine.simulate(team, enemy, runs, seed, multiplier)
+    credit = contribution * (TAG_CREDIT_EACH if tag else 1) * (1 + 0.0025 * herald_stacks)
+    result["credit_each"] = result["average_damage"] * credit
+    return result
+
+
+def compare_difficulties(team, enemy, **options) -> dict[str, dict]:
+    return {name: simulate_breach(team, enemy, difficulty=name, **options) for name in DIFFICULTY}
+
+
+def _load(path: str) -> tuple[list[engine.Card], engine.Card, dict]:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    team = [card_from_doc(doc, doc.get("rarity", "UR"), ascension=doc.get("ascension")) for doc in data["team"]]
+    if "herald" in data:
+        enemy = herald(data["herald"], data.get("element"))
+    else:
+        enemy = boss(data["boss"], data.get("element"))
+    options = {key: data[key] for key in ("phase", "tag", "herald_stacks", "runs", "seed") if key in data}
+    if "herald" in data:
+        options["phase"] = "herald"
+    return team, enemy, options
+
+
+def main(path: str) -> None:
+    team, enemy, options = _load(path)
+    print(f"{' + '.join(card.name for card in team)}  vs  {enemy.name} ({enemy.element}, {enemy.talent})")
+    print(f"{'Độ khó':<12}{'Credit/người':>14}{'Damage TB':>12}{'Thắng':>8}{'Round TB':>10}")
+    results = compare_difficulties(team, enemy, **options)
+    for name, result in results.items():
+        print(f"{name:<12}{result['credit_each']:>14,.0f}{result['average_damage']:>12,.0f}"
+              f"{result['win_rate']:>8.0%}{result['average_rounds']:>10.1f}")
+    print("Tốt nhất:", max(results, key=lambda name: results[name]["credit_each"]))
+    if unverified := results["medium"]["unverified"]:
+        print("Talent chưa kiểm chứng bằng log:", ", ".join(unverified))
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])
