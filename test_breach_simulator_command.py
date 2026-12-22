@@ -1,14 +1,20 @@
 import asyncio
+import io
 import re
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import discord
+from PIL import Image
+from discord.components import _component_factory
 from discord.ext import commands
 
-from Commands import breach_simulator
+from Commands import breach_battle_image, breach_simulator
 from db_methods import cards
+
+
+UPLOADED_BANNER = breach_simulator.uploaded_banner  # replaced by a stub in the command tests
 
 
 def doc(name, element, stats, talent, description=""):
@@ -43,6 +49,8 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
             patch.object(breach_simulator, "FRAME_SECONDS", 0),
+            patch.object(breach_simulator, "uploaded_banner", lambda _: "https://cdn.example.com/banner.jpg"),
+            patch.object(breach_battle_image, "_download", AsyncMock(return_value=None)),
         ):
             target.start()
             self.addCleanup(target.stop)
@@ -54,7 +62,8 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         user = SimpleNamespace(id=7, display_name="my_clan")
         interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=user, response=AsyncMock(), followup=AsyncMock())
 
-        async def send(content=None, view=None, **_):
+        async def send(content=None, view=None, file=None, **_):
+            self.file = file
             self.record(view) if view else self.views.append(content)
             return self.message
 
@@ -73,23 +82,48 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_tag_battle_plays_like_the_game(self):
         views = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
-        self.assertIn("4v1 Breach Battle! · Medium · Enraged", views[0])
-        self.assertIn("**__Team my\\_clan__**", views[0])
-        self.assertIn("**[Round 1]**\n➤ ", views[1])
+        self.assertIn("4v1 Tag Battle  ·  Medium  ·  Enraged", views[0])
+        self.assertIn("Team my\\_clan", views[0])
+        self.assertIn("### Round 1\n➤ ", views[1])
         self.assertIn("goes first!", views[1])
-        self.assertIn("\n➤ ", views[2])
+        self.assertIn("### Round 1\n-# ", views[2])
         self.assertTrue(any("**Kanade** uses **Trick Room** <:Trick_Room:" in text for text in views))
-        self.assertIn("| **Winner:** ", views[-1])
+        self.assertIn("**__Vladilena Milize__** uses", " ".join(views))
         self.assertIn("has won the battle!", views[-1])
-        self.assertIn("Total damage", views[-1])
+        self.assertIn("👑 Winner: ", views[-1])
+        self.assertIn("Damage **", views[-1])
         self.assertIn("chưa có log thật để đối chiếu: Lucky Coin", views[-1])
         self.assertGreater(len(views), 8)
+        self.assertEqual(Image.open(self.file.fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
         gallery = next(item for item in self.last_view.walk_children() if isinstance(item, discord.ui.MediaGallery))
-        self.assertEqual(len(gallery.items), 5)
+        self.assertEqual(gallery.items[0].media.url, "https://cdn.example.com/banner.jpg")
+
+    def test_banner_survives_bad_pictures(self):
+        picture = io.BytesIO()
+        Image.new("RGBA", (40, 900), (255, 0, 0, 90)).save(picture, "PNG")
+        slot = {"name": "Kasuka Heiwajima (Yuuhei Hanejima)", "element": "Void", "talent": "Atmospheric Acceleration", "label": "UR A5 H"}
+        for size in range(1, 5):
+            banner = breach_battle_image.draw_banner([slot] * size, slot, [picture.getvalue(), b"broken", None, b""][:size] + [None])
+            width, height = Image.open(banner).size
+            self.assertEqual(height, breach_battle_image.HEIGHT)
+            self.assertEqual(width == breach_battle_image.WIDTH, size >= 2)
+
+    def test_edits_reuse_the_uploaded_banner(self):
+        media = {"url": "https://cdn.discordapp.com/a/banner.jpg", "proxy_url": "", "height": 1, "width": 1}
+        gallery = {"type": 12, "id": 2, "items": [{"media": media, "description": None, "spoiler": False}]}
+        component = _component_factory({"type": 17, "id": 1, "accent_color": 1, "spoiler": False, "components": [gallery]})
+        message = SimpleNamespace(components=[component])
+        self.assertEqual(UPLOADED_BANNER(message), media["url"])
+        self.assertIsNone(UPLOADED_BANNER(SimpleNamespace(components=[])))
+
+    def test_long_turns_stay_within_the_limit(self):
+        lines = breach_simulator.fit(["x" * 3000, "short", "y" * 900], 1500)
+        self.assertLessEqual(sum(map(len, lines)), 1500)
+        self.assertEqual(lines[1], "short")
 
     async def test_herald_ignores_the_phase(self):
         views = await self.run_command("A3 Kanade, A4 Priscilla", boss="Herald Of Damnation", phase="Collapse", difficulty="hard")
-        self.assertIn("2v1 Breach Battle! · Hard · Herald", views[0])
+        self.assertIn("2v1 Solo Battle  ·  Hard  ·  Herald", views[0])
         self.assertIn("Herald Of Damnation", views[0])
 
     async def test_only_the_owner_can_skip(self):
@@ -118,12 +152,11 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         count = lambda share: breach_simulator.health_bar(share).count(":hp_empty:")
         self.assertEqual([count(share) for share in (0.998, 0.77, 0.51, 0.47, 0.18, 0.05)], [0, 2, 4, 5, 7, 8])
         self.assertIn("right_head_green", breach_simulator.health_bar(1))
-        self.assertEqual(breach_simulator.mana_bar(150, 300), "🟦" * 5 + "⬛" * 5)
-        self.assertEqual(breach_simulator.mana_bar(0, 0), "⬛" * 10)
+        self.assertIn("▰" * 5 + "▱" * 5, breach_simulator.mana_bar(150, 300))
 
     async def test_phase_defaults_to_chaos_without_saved_data(self):
         self.saved = {}
-        self.assertIn("· Chaos", (await self.run_command("A3 Kanade"))[0])
+        self.assertIn("·  Chaos", (await self.run_command("A3 Kanade"))[0])
 
     async def test_boss_suggestions(self):
         async def suggest(text):

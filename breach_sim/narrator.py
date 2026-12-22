@@ -48,11 +48,11 @@ class Narrator:
     # -- called by the engine -------------------------------------------------
 
     def opening(self, battle) -> None:
-        self._frame(battle, None)
+        self._frame(battle)
 
-    def line(self, battle, text: str) -> None:
+    def line(self, battle, *sentences: str) -> None:
         """Show a line, then whatever it triggered (Undying Will)."""
-        self._frame(battle, text)
+        self._frame(battle, *sentences)
         later, self._later = self._later, []
         for extra in later:
             self._frame(battle, extra)
@@ -101,8 +101,8 @@ class Narrator:
 
     def end_talents(self, battle) -> None:
         if self._turn:
-            text, self._turn = " ".join(self._turn), []
-            self.line(battle, text)
+            sentences, self._turn = self._turn, []
+            self.line(battle, *sentences)
         elif self._later:
             text = self._later.pop(0)
             self.line(battle, text)
@@ -116,9 +116,9 @@ class Narrator:
     def talent(self, name: str) -> str:
         return f"**{name}** {self.emoji(name)}".rstrip()
 
-    def _frame(self, battle, text: str | None) -> None:
+    def _frame(self, battle, *sentences: str) -> None:
         self.frames.append({
-            "round": battle.round, "text": text,
+            "round": battle.round, "sentences": sentences, "text": " ".join(sentences) or None,
             "player": self._view(battle.player), "enemy": self._view(battle.enemy),
         })
 

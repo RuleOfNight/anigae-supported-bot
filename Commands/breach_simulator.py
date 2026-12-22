@@ -8,9 +8,11 @@ from discord.ext import commands
 from breach_sim import breach
 from breach_sim.talents import SUPPORTED, UNVERIFIED
 from Commands import definitions
+from Commands.breach_battle_image import build_banner
 from db_methods import cards, guilds
 
-ACCENT = 0x71368A
+ACCENT, WON, LOST = 0x71368A, 0x2ECC71, 0xE74C3C
+BANNER = "breach_battle.jpg"
 FRAME_SECONDS = 1.7  # pace of AniGame's own edits
 DEFAULT_CLAN_BONUS = "14/13/14/12"
 DEFAULT_PHASE = "Chaos"
@@ -28,9 +30,15 @@ def pick_phase(chosen: str | None, saved: str | None) -> str:
     return next((phase for phase in PHASES if phase.casefold() == saved), DEFAULT_PHASE)
 
 
-def picture_url(doc: dict | None) -> str | None:
+def banner_slot(card, doc: dict | None, label: str) -> dict:
     url = (doc or {}).get("card_picture") or ""
-    return url if url.startswith("http") else None
+    return {"name": card.name, "element": card.element, "talent": card.talent, "label": label,
+            "url": url if url.startswith("http") else None}
+
+
+def card_label(spec: dict) -> str:
+    familiarity = {0: "", 12: " H"}.get(spec["familiarity"], f" F{spec['familiarity'] // 2}")
+    return f"{spec['rarity']} A{spec['ascension']}{familiarity}"
 
 
 async def talent_emojis() -> dict[str, str]:
@@ -39,8 +47,8 @@ async def talent_emojis() -> dict[str, str]:
     return emojis | {"Silence": emojis["Restricted Instinct"], "Stun": emojis["Paralysis"]}
 
 
-async def load_team(text: str, clan_bonus: str) -> tuple[list, list[str | None]]:
-    """Return the engine cards and their pictures. Raises ValueError with a user message."""
+async def load_team(text: str, clan_bonus: str) -> tuple[list, list[dict]]:
+    """Return the engine cards and their banner slots. Raises ValueError with a user message."""
     specs = breach.parse_team(text)
     bonus = breach.parse_clan_bonus(clan_bonus)
     docs = [await cards.find_card_for_simulation(spec["name"]) for spec in specs]
@@ -49,11 +57,11 @@ async def load_team(text: str, clan_bonus: str) -> tuple[list, list[str | None]]
         raise ValueError(f"Không tìm thấy card: {', '.join(missing)}.")
     team = [breach.card_from_doc(doc, spec["rarity"], ascension=spec["ascension"],
                                  familiarity=spec["familiarity"], clan_bonus=bonus) for spec, doc in zip(specs, docs)]
-    return team, [picture_url(doc) for doc in docs]
+    return team, [banner_slot(card, doc, card_label(spec)) for card, doc, spec in zip(team, docs, specs)]
 
 
 async def load_enemy(name: str, element: str | None):
-    """Return the enemy card, its picture and whether it is a Herald."""
+    """Return the enemy card, its banner slot and whether it is a Herald."""
     doc = None
     if name not in HERALDS:
         doc = await cards.find_card_for_simulation(name)
@@ -61,8 +69,10 @@ async def load_enemy(name: str, element: str | None):
             raise ValueError(f"Không tìm thấy boss `{name}`.")
         name = doc["card_name"]
     if name in HERALDS:
-        return breach.herald(HERALDS[name], element), picture_url(doc), True
-    return breach.boss(doc, element), picture_url(doc), False
+        card = breach.herald(HERALDS[name], element)
+        return card, banner_slot(card, doc, "HERALD"), True
+    card = breach.boss(doc, element)
+    return card, banner_slot(card, doc, "WORLD-ENDER"), False
 
 
 async def boss_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
@@ -83,73 +93,93 @@ def health_bar(share: float) -> str:
 
 
 def mana_bar(mana: float, max_mana: float) -> str:
-    filled = int(mana / max_mana * 10 + 1e-9) if max_mana else 0
-    return "🟦" * filled + "⬛" * (10 - filled)
+    filled = min(10, int(mana / max_mana * 10 + 1e-9))
+    return f"🔹 `{'▰' * filled}{'▱' * (10 - filled)}` {int(mana)} / {max_mana} Mana"
 
 
 def side_text(name: str, view: dict, element_emojis: dict) -> str:
-    return (f"**__{name}__**\n"
-            f"Element Type: {''.join(element_emojis[element] for element in view['elements'])}\n"
-            f"**{view['hp']:,} / {view['max_hp']:,} ❤️ {view['atk']:,} ⚔️ {view['def']:,} 🛡️ {view['spd']:,} 💨**\n"
-            f"{health_bar(view['hp'] / view['max_hp'])}\n{mana_bar(view['mana'], view['max_mana'])}")
+    lines = [
+        f"### {''.join(element_emojis[element] for element in view['elements'])} {name}",
+        f"{health_bar(view['hp'] / view['max_hp'])} **{view['hp']:,}** / {view['max_hp']:,}",
+        f"-# ⚔️ **{view['atk']:,}**  ·  🛡️ **{view['def']:,}**  ·  💨 **{view['spd']:,}**",
+    ]
+    if view["max_mana"]:  # teams made only of [PSV] talents never use mana
+        lines.append(f"-# {mana_bar(view['mana'], view['max_mana'])}")
+    return "\n".join(lines)
 
 
 def fit(lines: list[str], limit: int) -> list[str]:
-    """Discord allows 4,000 characters per message: drop talent emojis first, then the end."""
+    """Discord allows 4,000 characters per message: drop talent emojis first, then shorten the longest lines."""
     if sum(map(len, lines)) > limit:
         lines = [re.sub(r" ?<a?:\w+:\d+>", "", line) for line in lines]
-    if sum(map(len, lines)) > limit:
-        share = limit // len(lines)
-        lines = [line if len(line) <= share else line[:share - 1] + "…" for line in lines]
-    return lines
+    size = max(map(len, lines), default=0)
+    while sum(min(len(line), size) for line in lines) > limit:
+        size -= 1
+    return [line if len(line) <= size else line[:size - 1] + "…" for line in lines]
 
 
 class BreachBattleView(ui.LayoutView):
     """The battle message. `show(step)` rebuilds it for one frame."""
 
-    def __init__(self, owner_id: int, title: str, team_name: str, enemy_name: str, frames: list[dict], result: dict,
-                 pictures: list[str], element_emojis: dict, note: str = ""):
+    def __init__(self, owner_id: int, title: str, subtitle: str, team_name: str, enemy_name: str, frames: list[dict],
+                 result: dict, element_emojis: dict, note: str = ""):
         super().__init__(timeout=None)
-        self.owner_id, self.title, self.names = owner_id, title, (team_name, enemy_name)
-        self.frames, self.result, self.note = frames, result, note
-        self.pictures, self.element_emojis = pictures, element_emojis
+        self.owner_id, self.title, self.subtitle = owner_id, title, subtitle
+        self.team_name, self.enemy_name = team_name, enemy_name
+        self.frames, self.result, self.note, self.element_emojis = frames, result, note, element_emojis
+        self.banner = f"attachment://{BANNER}"
         self.skipped = asyncio.Event()
         self.show(0)
 
     def show(self, step: int) -> None:
         frame, last = self.frames[step], step == len(self.frames) - 1
-        title = f"## {self.title}"
-        if last:
-            title += f" | **Winner:** **__{self.names[0 if self.result['won'] else 1]}__** 👑"
-        header = "\n\n".join([title, *(side_text(name, frame[key], self.element_emojis)
-                                       for name, key in zip(self.names, ("player", "enemy")))])
+        title = f"## {self.title}\n-# {self.subtitle}"
+        sides = [side_text(self.enemy_name, frame["enemy"], self.element_emojis),
+                 side_text(self.team_name, frame["player"], self.element_emojis)]
+        ending = self._ending() if last else ""
+        used = len(title) + len(ending) + sum(map(len, sides))
+        colour = ACCENT if not last else WON if self.result["won"] else LOST
+
         self.clear_items()
-        container = ui.Container(accent_colour=ACCENT)
-        container.add_item(ui.TextDisplay(header))
-        if self.pictures:
-            container.add_item(ui.MediaGallery(*(discord.MediaGalleryItem(url) for url in self.pictures)))
+        container = ui.Container(accent_colour=colour)
+        container.add_item(ui.TextDisplay(title))
+        container.add_item(ui.MediaGallery(discord.MediaGalleryItem(self.banner)))
+        for text in sides:
+            container.add_item(ui.TextDisplay(text))
         container.add_item(ui.Separator())
-        footer = f"\n\n⚔️ Total damage: **{self.result['damage']:,}**{self.note}" if last else ""
-        container.add_item(ui.TextDisplay(self._action_text(step, last, 3900 - len(header) - len(footer)) + footer))
-        if not last:
+        container.add_item(ui.TextDisplay(self._action_text(step, last, 3850 - used)))
+        if last:
+            container.add_item(ui.Separator())
+            container.add_item(ui.TextDisplay(ending))
+        else:
             skip = ui.Button(label="Skip", emoji="⏩", style=discord.ButtonStyle.secondary)
             skip.callback = self._skip
             container.add_item(ui.ActionRow(skip))
         self.add_item(container)
 
+    def _ending(self) -> str:
+        enemy = self.frames[-1]["enemy"]
+        winner = self.team_name if self.result["won"] else self.enemy_name
+        remaining = "" if self.result["won"] else f"  ·  Boss HP left **{enemy['hp'] / enemy['max_hp']:.0%}**"
+        return (f"### 👑 Winner: {winner}\n"
+                f"💥 Damage **{self.result['damage']:,}**  ·  🕐 Rounds **{self.result['rounds']}**{remaining}{self.note}")
+
     def _action_text(self, step: int, last: bool, limit: int) -> str:
-        """The current line under the previous one, or the whole last round at the end."""
+        """The current action under the previous one, or the whole last round at the end."""
         frame = self.frames[step]
-        if frame["text"] is None:
-            return "\u200b"
-        rounds = [other["text"] for other in self.frames[:step + 1] if other["round"] == frame["round"] and other["text"]]
-        heading = f"**[Round {frame['round']}]**\n"
+        if not frame["sentences"]:
+            return "### Get ready!"
+        actions = [other["sentences"] for other in self.frames[:step + 1] if other["round"] == frame["round"]]
+        actions = [sentences for sentences in actions if sentences]
         if last:
-            split = next((i for i, text in enumerate(rounds) if text.endswith("strikes back fiercely!")), len(rounds))
-            halves = [" ".join(half) for half in (rounds[:split], rounds[split:]) if half]
-            return heading + "\n\n".join(fit(halves, limit - 40))
-        *previous, current = fit(rounds[-2:], limit - 40)
-        return heading + "\n".join([*previous, f"➤ {current}"])
+            lines = [sentence for sentences in actions for sentence in sentences]
+        else:
+            lines = [f"-# {sentence}" for sentences in actions[-2:-1] for sentence in sentences]
+            lines += [f"➤ {sentence}" for sentence in actions[-1]]
+        # A boss is its own team, so "Atom's Atom uses" reads better as "Atom uses".
+        twice = f"**__{self.enemy_name}__**'s **{self.enemy_name}** uses"
+        lines = [line.replace(twice, f"**__{self.enemy_name}__** uses") for line in lines]
+        return f"### Round {frame['round']}\n" + "\n".join(fit(lines, limit - 60 - len(lines)))
 
     async def _skip(self, interaction: discord.Interaction) -> None:
         if interaction.user.id != self.owner_id:
@@ -159,6 +189,7 @@ class BreachBattleView(ui.LayoutView):
         self.skipped.set()
 
     async def play(self, message: discord.Message) -> None:
+        self.banner = uploaded_banner(message) or self.banner
         for step in range(1, len(self.frames)):
             try:
                 await asyncio.wait_for(self.skipped.wait(), FRAME_SECONDS)
@@ -173,6 +204,15 @@ class BreachBattleView(ui.LayoutView):
             if step == len(self.frames) - 1:
                 break
         self.stop()
+
+
+def uploaded_banner(message: discord.Message) -> str | None:
+    """Discord's address of the banner, so that edits point at the uploaded picture instead of a new file."""
+    for item in discord.ui.LayoutView.from_message(message, timeout=None).walk_children():
+        if isinstance(item, ui.MediaGallery) and item.items:
+            url = item.items[0].media.url
+            return url if url.startswith("http") else None
+    return None
 
 
 class BreachSimulator(commands.Cog):
@@ -203,16 +243,17 @@ class BreachSimulator(commands.Cog):
     ):
         await interaction.response.defer()
         try:
-            view = await self._fight(interaction, boss, team, difficulty, phase, element, clan_bonus)
+            view, slots = await self._fight(interaction, boss, team, difficulty, phase, element, clan_bonus)
         except ValueError as error:
             await interaction.followup.send(str(error), allowed_mentions=discord.AllowedMentions.none())
             return
-        message = await interaction.followup.send(view=view, allowed_mentions=discord.AllowedMentions.none(), wait=True)
+        banner = discord.File(await build_banner(slots[:-1], slots[-1]), filename=BANNER)
+        message = await interaction.followup.send(view=view, file=banner, allowed_mentions=discord.AllowedMentions.none(), wait=True)
         await view.play(message)
 
-    async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus) -> BreachBattleView:
-        player_cards, pictures = await load_team(team, clan_bonus)
-        enemy, enemy_picture, is_herald = await load_enemy(boss.strip(), element)
+    async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus) -> tuple[BreachBattleView, list[dict]]:
+        player_cards, slots = await load_team(team, clan_bonus)
+        enemy, enemy_slot, is_herald = await load_enemy(boss.strip(), element)
         if is_herald:
             phase = "Herald"
         else:
@@ -227,9 +268,11 @@ class BreachSimulator(commands.Cog):
         element_emojis = {name: await definitions.element_converter_from_database(name) for name in elements}
         unverified = sorted({card.talent for card in [*player_cards, enemy]} & UNVERIFIED)
         note = f"\n-# Talent chưa có log thật để đối chiếu: {', '.join(unverified)}" if unverified else ""
-        title = f"{len(player_cards)}v1 Breach Battle! · {difficulty.capitalize()} · {phase}"
-        return BreachBattleView(interaction.user.id, title, team_name, enemy.name, frames, result,
-                                [url for url in [*pictures, enemy_picture] if url], element_emojis, note)
+        mode = "Tag Battle" if len(player_cards) == 4 else "Solo Battle"
+        subtitle = f"{len(player_cards)}v1 {mode}  ·  {difficulty.capitalize()}  ·  {phase}"
+        view = BreachBattleView(interaction.user.id, "⚔️ Clan Breach", subtitle, team_name, enemy.name, frames, result,
+                                element_emojis, note)
+        return view, [*slots, enemy_slot]
 
 
 async def setup(bot: commands.Bot):
