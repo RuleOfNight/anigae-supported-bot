@@ -339,7 +339,7 @@ def final_verdict(b, me, foe, card, i):
             foe.cut_regen(card.pct(10))
     elif me.verdict and b.round >= me.verdict[0]:
         share, me.verdict = me.verdict[1], None
-        b.skill(me, foe, foe.max_hp * share, true=True, capped=False)
+        b.skill(me, foe, foe.max_hp * share, true=True, capped=False, boosted=False)
 
 
 @passive("Brutality")
@@ -347,7 +347,7 @@ def brutality(b, me, foe, card, i):
     if b.round % 3 == 0 and me.stored and "brutality" not in me.used:
         me.used.add("brutality")
         stored, me.stored = me.stored, 0
-        me.heal(b.skill(me, foe, stored * card.pct(33), true=True, capped=False) * 0.20)
+        me.heal(b.skill(me, foe, stored * card.pct(33), true=True, capped=False, boosted=False) * 0.20)
 
 
 @passive("Overload")

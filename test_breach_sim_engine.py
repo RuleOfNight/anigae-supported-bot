@@ -77,6 +77,38 @@ class RuleTest(unittest.TestCase):
                      for base, rarity, asc, fam in cards]
             self.assertEqual([sum(card[key] for card in stats) for key in engine.STATS], expected)
 
+    def test_damage_dealt_bonus_covers_every_source_but_recoil(self):
+        def battle(talent, bonus):
+            team = [engine.Card("A", "Neutral", dict.fromkeys(engine.STATS, 1000), talent)]
+            boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 5000), "Protector")
+            fight = engine.Battle(engine.Side("Team", team, True), engine.Side("Boss", [boss], False), rolls=lambda *_: False)
+            fight.player.dealt_mult, fight.player.mana, fight.round = bonus, 100, 1
+            return fight
+
+        def skill(talent, bonus):
+            fight = battle(talent, bonus)
+            fight._use_talents(fight.player, fight.enemy)
+            return fight.player.dealt_total
+
+        def status(name, value, bonus):
+            fight = battle("Life Sap", bonus)
+            setattr(fight.enemy, name, value)
+            fight._suffer_statuses(fight.enemy, fight.player)
+            return fight.player.dealt_total
+
+        def reflected(bonus):
+            fight = battle("Reflector", bonus)
+            fight.player.reflect = 0.23
+            fight._damage(fight.enemy, fight.player, 5000)
+            self.assertEqual(fight.player.hp, 10000 - 3850)  # the bonus does not reduce the hit taken
+            return fight.player.dealt_total
+
+        for talent in ("Life Sap", "Elemental Drain", "Vengeance"):
+            self.assertAlmostEqual(skill(talent, 1.4), skill(talent, 1) * 1.4, delta=1)
+        self.assertEqual((reflected(1), reflected(1.4)), (1150, 1610))
+        self.assertAlmostEqual(status("burn", 1, 1.4), status("burn", 1, 1) * 1.4, delta=1)
+        self.assertEqual(status("recoil", 0.03, 1.4), status("recoil", 0.03, 1))
+
     def test_every_supported_talent_runs_with_four_cards(self):
         stats = {"hp": 450, "atk": 380, "def": 390, "spd": 380}
         boss = engine.Card("boss", "Grass", {"hp": 2925, "atk": 2567, "def": 2860, "spd": 2697}, "Rising Resolve")

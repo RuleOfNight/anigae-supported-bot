@@ -235,8 +235,12 @@ class Battle:
     # -- used by talents ----------------------------------------------------
 
     def skill(self, source: Side, target: Side, amount: float, element: str | None = None,
-              true: bool = False, capped: bool = True) -> int:
-        """Deal talent damage and return it. Without `element` the element chart is ignored."""
+              true: bool = False, capped: bool = True, boosted: bool = True) -> int:
+        """Deal talent damage and return it. Without `element` the element chart is ignored.
+
+        True damage ignores "damage taken" changes. `boosted=False` also ignores the source's
+        "damage dealt" bonus, which recordings show for Brutality and Final Verdict.
+        """
         if self._smoked(source):
             return 0
         multiplier = 1.0
@@ -245,6 +249,8 @@ class Battle:
             amount *= multiplier
         if not true:
             amount *= target.taken_mult * (1 - target.manipulation)
+        if boosted:
+            amount *= source.dealt_mult
         if target.endurance:
             amount *= 0.75
         if capped and not source.is_player:
@@ -303,6 +309,7 @@ class Battle:
         if target.reflect and amount:
             reflected = floor(amount * target.reflect)
             amount -= reflected
+            reflected = floor(reflected * target.dealt_mult)
             if not target.is_player:
                 reflected = min(reflected, ENEMY_SKILL_CAP)
             self._take(target, source, reflected)
@@ -377,12 +384,13 @@ class Battle:
         for name, share in (("Recoil", me.recoil), ("Poison", min(0.35, 0.05 + 0.05 * me.poison) if me.poison else 0),
                             ("Blaze", 0.10 * me.burn)):
             if share and me.alive and foe.alive:
-                self._status_damage(foe, me, name, min(cap, me.max_hp * share))
+                bonus = 1 if name == "Recoil" else foe.dealt_mult
+                self._status_damage(foe, me, name, min(cap, me.max_hp * share * bonus))
         if me.bomb and me.alive and foe.alive:
             me.bomb[0] -= 1
             if me.bomb[0] <= 0:
                 damage, me.bomb = me.bomb[1], None
-                self._status_damage(foe, me, "Time Bomb", damage)
+                self._status_damage(foe, me, "Time Bomb", damage * foe.dealt_mult)
 
     def _status_damage(self, source: Side, target: Side, name: str, amount: float) -> None:
         dealt = self._damage(source, target, amount)
