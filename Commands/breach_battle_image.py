@@ -24,12 +24,12 @@ COLOURS = {
 }
 
 
-async def _download(session: aiohttp.ClientSession, url: str | None) -> bytes | None:
-    if not url:
-        return None
+async def _download(session: aiohttp.ClientSession, url: str) -> bytes | None:
     try:
         async with session.get(url) as response:
             response.raise_for_status()
+            if response.content_type == "text/html":  # imgur sends its home page for a missing picture
+                raise ValueError("not a picture")
             data = b""
             while chunk := await response.content.read(1 << 16):
                 data += chunk
@@ -41,9 +41,17 @@ async def _download(session: aiohttp.ClientSession, url: str | None) -> bytes | 
         return None
 
 
-async def download_pictures(urls: list[str | None]) -> list[bytes | None]:
+async def _first_picture(session: aiohttp.ClientSession, urls: list[str]) -> bytes | None:
+    for url in urls:
+        if data := await _download(session, url):
+            return data
+    return None
+
+
+async def download_pictures(sources: list[list[str]]) -> list[bytes | None]:
+    """One picture per card, from the first of its addresses that answers."""
     async with aiohttp.ClientSession(headers=HEADERS, timeout=aiohttp.ClientTimeout(total=8)) as session:
-        return await asyncio.gather(*(_download(session, url) for url in urls))
+        return await asyncio.gather(*(_first_picture(session, urls) for urls in sources))
 
 
 async def build_banner(slots: list[dict], pictures: list[bytes | None]) -> io.BytesIO:

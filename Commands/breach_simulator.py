@@ -2,6 +2,7 @@ import asyncio
 import math
 import re
 from dataclasses import replace
+from urllib.parse import quote
 
 import discord
 from discord import app_commands, ui
@@ -16,6 +17,7 @@ from db_methods import cards, guilds
 
 ACCENT, WON, LOST = 0x71368A, 0x2ECC71, 0xE74C3C
 BANNER = "breach_battle.jpg"
+CARD_ART = "https://www.anigame.gg/cards/{}.png"  # AniGame's own copy, for when imgur refuses this server
 ELEMENT_SECONDS = 120  # time to answer the Chaos question
 FRAME_SECONDS = 1.7  # pace of AniGame's own edits
 DEFAULT_CLAN_BONUS = "14/13/14/12"
@@ -41,8 +43,9 @@ def pick_phase(chosen: str | None, saved: str | None, gambit: str | None = None)
 
 def banner_slot(card, doc: dict | None, label: str) -> dict:
     url = normalize_picture_url((doc or {}).get("card_picture") or "")
-    return {"name": card.name, "element": card.element, "talent": card.talent, "label": label,
-            "url": url if url.startswith("http") else None}
+    urls = [url] if url.startswith("http") else []
+    urls.append(CARD_ART.format(quote(card.name.replace(" ", "_"))))
+    return {"name": card.name, "element": card.element, "talent": card.talent, "label": label, "urls": urls}
 
 
 def card_label(spec: dict) -> str:
@@ -269,22 +272,17 @@ async def ask_element(interaction: discord.Interaction, enemy) -> str:
     return view.element
 
 
-def picture_view(urls: list[str]) -> ui.LayoutView:
+def loading_view() -> ui.LayoutView:
     view = ui.LayoutView(timeout=None)
-    view.add_item(ui.Container(ui.TextDisplay("## ⚔️ Clan Breach\n-# Đang chuẩn bị trận đấu..."),
-                               ui.MediaGallery(*(discord.MediaGalleryItem(url) for url in urls)), accent_colour=ACCENT))
+    view.add_item(ui.Container(ui.TextDisplay("## ⚔️ Clan Breach\n⏳ Đang tạo trận đấu..."), accent_colour=ACCENT))
     return view
-
-
-def gallery_media(message: discord.Message) -> list[discord.UnfurledMediaItem]:
-    items = ui.LayoutView.from_message(message, timeout=None).walk_children()
-    return [entry.media for item in items if isinstance(item, ui.MediaGallery) for entry in item.items]
 
 
 def uploaded_banner(message: discord.Message) -> str | None:
     """Discord's address of the banner, so that edits point at the uploaded picture instead of a new file."""
-    media = gallery_media(message)
-    return media[0].url if media and media[0].url.startswith("http") else None
+    items = ui.LayoutView.from_message(message, timeout=None).walk_children()
+    urls = [entry.media.url for item in items if isinstance(item, ui.MediaGallery) for entry in item.items]
+    return urls[0] if urls and urls[0].startswith("http") else None
 
 
 class BreachSimulator(commands.Cog):
@@ -332,19 +330,10 @@ class BreachSimulator(commands.Cog):
             await interaction.followup.send(str(error), allowed_mentions=discord.AllowedMentions.none())
             return
         mentions = discord.AllowedMentions.none()
-        pictures, message = await download_pictures([slot["url"] for slot in slots]), None
-        failed = [index for index, slot in enumerate(slots) if slot["url"] and not pictures[index]]
-        if failed:  # the host refuses this server: show the pictures plainly and take Discord's own copies
-            plain = picture_view([slots[index]["url"] for index in failed])
-            message = await interaction.followup.send(view=plain, allowed_mentions=mentions, wait=True)
-            copies = await download_pictures([media.proxy_url for media in gallery_media(message)])
-            for index, copy in zip(failed, copies):
-                pictures[index] = copy
+        message = await interaction.followup.send(view=loading_view(), allowed_mentions=mentions, wait=True)
+        pictures = await download_pictures([slot["urls"] for slot in slots])
         banner = discord.File(await build_banner(slots, pictures), filename=BANNER)
-        if message:
-            message = await message.edit(view=view, attachments=[banner], allowed_mentions=mentions)
-        else:
-            message = await interaction.followup.send(view=view, file=banner, allowed_mentions=mentions, wait=True)
+        message = await message.edit(view=view, attachments=[banner], allowed_mentions=mentions)
         await view.play(message)
 
     async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus, *, gambit, curse,

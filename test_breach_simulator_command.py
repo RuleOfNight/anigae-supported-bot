@@ -2,6 +2,7 @@ import asyncio
 import io
 import re
 import unittest
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -57,7 +58,7 @@ class FakeCollection:
 class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.saved = {"phase": "Enraged"}
-        self.downloads, self.refused = [], set()
+        self.downloads = []
         for target in (
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
@@ -68,9 +69,9 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             target.start()
             self.addCleanup(target.stop)
 
-    async def download(self, urls):
-        self.downloads.append(urls)
-        return [PICTURE if url not in self.refused else None for url in urls]
+    async def download(self, sources):
+        self.downloads.append(sources)
+        return [PICTURE for _ in sources]
 
     async def run_command(self, team, boss="Vladilena Milize", **options):
         """Run the slash command and return the text of every version of the message."""
@@ -101,11 +102,16 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         view.to_components()
         text = "\n".join(item.content for item in view.walk_children() if isinstance(item, discord.ui.TextDisplay))
         self.assertLessEqual(len(text), 4000)
+        if "Đang tạo trận đấu" in text:
+            self.loading = text
+            return
         self.views.append(text)
         self.last_view = view
 
     async def test_tag_battle_plays_like_the_game(self):
-        views = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
+        fight = partial(breach_simulator.breach.fight, seed=1)  # in unlucky battles the team falls before it acts
+        with patch.object(breach_simulator.breach, "fight", fight):
+            views = await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
         self.assertIn("**Tag Battle 4v1**  ·  Medium  ·  Enraged", views[0])
         self.assertIn("Team my\\_clan", views[0])
         self.assertIn("### Round 1 / 19\n> ", views[1])
@@ -123,15 +129,20 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         gallery = next(item for item in self.last_view.walk_children() if isinstance(item, discord.ui.MediaGallery))
         self.assertEqual(gallery.items[0].media.url, "https://cdn.example.com/banner.jpg")
 
-    async def test_refused_pictures_come_from_discord(self):
-        self.refused = {"https://example.com/6.png"}  # Kanade
-        copy = SimpleNamespace(proxy_url="https://proxy.example.com/6.png")
-        with patch.object(breach_simulator, "gallery_media", lambda _: [copy]):
-            views = await self.run_command("A3 Kanade, A4 Priscilla")
-        self.assertIn("Đang chuẩn bị", views[0])
-        self.assertIn("Get ready!", views[1])
-        self.assertEqual(self.downloads[1], [copy.proxy_url])
-        self.assertIsNotNone(self.file)
+    async def test_battle_is_announced_with_text_only(self):
+        with patch.object(self, "record", wraps=self.record) as record:
+            await self.run_command("A3 Kanade, A4 Priscilla")
+        loading = record.call_args_list[0].args[0]
+        self.assertFalse([item for item in loading.walk_children() if isinstance(item, discord.ui.MediaGallery)])
+        self.assertIn("Đang tạo trận đấu", self.loading)
+        self.assertEqual(self.downloads, [[
+            ["https://example.com/6.png", "https://www.anigame.gg/cards/Kanade.png"],
+            ["https://example.com/18.png", "https://www.anigame.gg/cards/Priscilla_Barielle.png"],
+            ["https://example.com/16.png", "https://www.anigame.gg/cards/Vladilena_Milize.png"]]])
+
+    async def test_heralds_use_anigame_art(self):
+        await self.run_command("A3 Kanade", boss="Herald Of Damnation")
+        self.assertEqual(self.downloads[0][-1], ["https://www.anigame.gg/cards/Herald_Of_Damnation.png"])
 
     async def test_pictures_are_requested_with_a_bot_name(self):
         """imgur refuses aiohttp's default name with 429, which left every panel without a picture."""
@@ -140,10 +151,15 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             return web.Response(body=PICTURE) if named else web.Response(status=429)
         app = web.Application()
         app.router.add_get("/card.png", handle)
+
+        async def home_page(_):
+            return web.Response(text="<html>", content_type="text/html")
+        app.router.add_get("/deleted.png", home_page)
         async with TestServer(app) as server:
+            url = lambda path: str(server.make_url(path))
             pictures = await breach_battle_image.download_pictures(
-                [str(server.make_url("/card.png")), str(server.make_url("/missing.png")), None])
-        self.assertEqual(pictures, [PICTURE, None, None])
+                [[url("/card.png")], [url("/missing.png"), url("/card.png")], [url("/deleted.png")]])
+        self.assertEqual(pictures, [PICTURE, PICTURE, None])
 
     def test_banner_survives_bad_pictures(self):
         picture = io.BytesIO()
