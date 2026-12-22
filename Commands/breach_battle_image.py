@@ -13,6 +13,7 @@ MARGIN, GAP = 16, 12
 MAX_PANEL = 372
 SMOOTH = 3  # masks are drawn this much larger, for clean diagonal edges
 MAX_PICTURE_BYTES = 15_000_000
+HEADERS = {"User-Agent": "CaeserDiscordBot/1.0"}  # imgur answers 429 to aiohttp's default name
 COLOURS = {
     "Fire": (255, 98, 66), "Water": (72, 160, 255), "Grass": (92, 210, 110), "Ground": (214, 150, 84),
     "Electric": (255, 214, 64), "Light": (255, 236, 160), "Dark": (166, 108, 255), "Neutral": (210, 216, 230),
@@ -26,19 +27,25 @@ async def _download(session: aiohttp.ClientSession, url: str | None) -> bytes | 
     try:
         async with session.get(url) as response:
             response.raise_for_status()
-            data = await response.content.read(MAX_PICTURE_BYTES + 1)
-            while len(data) <= MAX_PICTURE_BYTES and (chunk := await response.content.read(MAX_PICTURE_BYTES)):
+            data = b""
+            while chunk := await response.content.read(1 << 16):
                 data += chunk
-            return data if len(data) <= MAX_PICTURE_BYTES else None
-    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+                if len(data) > MAX_PICTURE_BYTES:
+                    raise ValueError("picture is too large")
+            return data or None
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
+        print(f"[BREACH SIM] Cannot load picture {url}: {error!r}")
         return None
 
 
-async def build_banner(team: list[dict], boss: dict) -> io.BytesIO:
-    """Each slot has name, element, talent, label and url. A picture that cannot be loaded becomes a plain panel."""
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
-        pictures = await asyncio.gather(*(_download(session, slot["url"]) for slot in [*team, boss]))
-    return await asyncio.to_thread(draw_banner, team, boss, pictures)
+async def download_pictures(urls: list[str | None]) -> list[bytes | None]:
+    async with aiohttp.ClientSession(headers=HEADERS, timeout=aiohttp.ClientTimeout(total=8)) as session:
+        return await asyncio.gather(*(_download(session, url) for url in urls))
+
+
+async def build_banner(slots: list[dict], pictures: list[bytes | None]) -> io.BytesIO:
+    """Slots are the team, then the boss: name, element, talent, label. A missing picture becomes a plain panel."""
+    return await asyncio.to_thread(draw_banner, slots[:-1], slots[-1], pictures)
 
 
 def draw_banner(team: list[dict], boss: dict, pictures: list[bytes | None]) -> io.BytesIO:

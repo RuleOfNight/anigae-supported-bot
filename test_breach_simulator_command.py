@@ -6,6 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import discord
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from PIL import Image
 from discord.components import _component_factory
 from discord.ext import commands
@@ -15,6 +17,16 @@ from db_methods import cards
 
 
 UPLOADED_BANNER = breach_simulator.uploaded_banner  # replaced by a stub in the command tests
+
+
+
+def _picture():
+    data = io.BytesIO()
+    Image.new("RGB", (60, 80), (200, 40, 40)).save(data, "PNG")
+    return data.getvalue()
+
+
+PICTURE = _picture()
 
 
 def doc(name, element, stats, talent, description=""):
@@ -45,20 +57,32 @@ class FakeCollection:
 class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.saved = {"phase": "Enraged"}
+        self.downloads, self.refused = [], set()
         for target in (
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
             patch.object(breach_simulator, "FRAME_SECONDS", 0),
             patch.object(breach_simulator, "uploaded_banner", lambda _: "https://cdn.example.com/banner.jpg"),
-            patch.object(breach_battle_image, "_download", AsyncMock(return_value=None)),
+            patch.object(breach_simulator, "download_pictures", self.download),
         ):
             target.start()
             self.addCleanup(target.stop)
 
+    async def download(self, urls):
+        self.downloads.append(urls)
+        return [PICTURE if url not in self.refused else None for url in urls]
+
     async def run_command(self, team, boss="Vladilena Milize", **options):
         """Run the slash command and return the text of every version of the message."""
         self.message, self.views = AsyncMock(), []
-        self.message.edit.side_effect = lambda view, **_: self.record(view)
+
+        async def edit(view, attachments=None, **_):
+            if attachments:
+                self.file = attachments[0]
+            self.record(view)
+            return self.message
+
+        self.message.edit.side_effect = edit
         user = SimpleNamespace(id=7, display_name="my_clan")
         interaction = SimpleNamespace(guild=SimpleNamespace(id=1), user=user, response=AsyncMock(), followup=AsyncMock())
 
@@ -97,6 +121,28 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(Image.open(self.file.fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
         gallery = next(item for item in self.last_view.walk_children() if isinstance(item, discord.ui.MediaGallery))
         self.assertEqual(gallery.items[0].media.url, "https://cdn.example.com/banner.jpg")
+
+    async def test_refused_pictures_come_from_discord(self):
+        self.refused = {"https://example.com/6.png"}  # Kanade
+        copy = SimpleNamespace(proxy_url="https://proxy.example.com/6.png")
+        with patch.object(breach_simulator, "gallery_media", lambda _: [copy]):
+            views = await self.run_command("A3 Kanade, A4 Priscilla")
+        self.assertIn("Đang chuẩn bị", views[0])
+        self.assertIn("Get ready!", views[1])
+        self.assertEqual(self.downloads[1], [copy.proxy_url])
+        self.assertIsNotNone(self.file)
+
+    async def test_pictures_are_requested_with_a_bot_name(self):
+        """imgur refuses aiohttp's default name with 429, which left every panel without a picture."""
+        async def handle(request):
+            named = request.headers["User-Agent"].startswith("CaeserDiscordBot")
+            return web.Response(body=PICTURE) if named else web.Response(status=429)
+        app = web.Application()
+        app.router.add_get("/card.png", handle)
+        async with TestServer(app) as server:
+            pictures = await breach_battle_image.download_pictures(
+                [str(server.make_url("/card.png")), str(server.make_url("/missing.png")), None])
+        self.assertEqual(pictures, [PICTURE, None, None])
 
     def test_banner_survives_bad_pictures(self):
         picture = io.BytesIO()
