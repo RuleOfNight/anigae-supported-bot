@@ -39,6 +39,8 @@ class NarratorTest(unittest.TestCase):
                     else:
                         missing.append(line)
                 self.assertEqual(len(missing), MISTIMED.get(battle["name"], 0), missing)
+                if "last_round" not in real:  # recorded up to the first bar only: the boss then rose as a zombie
+                    continue
                 last, text = real["last_round"]
                 self.assertEqual(" ".join(line for round_, line in mine if round_ == last), text)
 

@@ -20,6 +20,7 @@ from .narrator import Narrator
 # (enemy stats, contribution) from the official Breach page
 DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10), "impossible": (1.50, 1.25)}
 TAG_ENEMY_STATS = 1.30
+TRICK_FLOOR = 0.90  # Trick Room cannot bring a Breach enemy below this share of its starting stat
 TAG_CREDIT_EACH = 1.125  # total 2.25, split between the two players
 
 # Boss stats per phase, derived from the /dg levels in Commands/breach.py.
@@ -222,6 +223,7 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
         copied = replace(enemy, talent=_strongest(team).talent, variant=_strongest(team).variant)
     player_side = engine.Side(team_name, team, True)
     enemy_side = engine.Side(enemy.name, [enemy], False, _enemy_multiplier(phase, difficulty, tag), copied)
+    enemy_side.trick_floor = TRICK_FLOOR
     if gambit:
         _apply_gambit(gambit, player_side, enemy_side)
     if blessing:
@@ -243,7 +245,7 @@ def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "c
         raise ValueError("Tag dùng tối đa 4 card, solo tối đa 3 card.")
     if not 0 <= herald_stacks <= MAX_STACKS:
         raise ValueError("herald_stacks phải từ 0 đến 20.")
-    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag))
+    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag), TRICK_FLOOR)
     result["credit_each"] = result["average_damage"] * _credit_rate(difficulty, tag) * (1 + STACK_BONUS * herald_stacks)
     return result
 

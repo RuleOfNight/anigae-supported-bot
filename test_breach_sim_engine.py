@@ -19,7 +19,9 @@ def build_side(name, data):
         for i, c in enumerate(data["cards"])
     ]
     cards[0].stats = {key: value // 10 for key, value in zip(engine.STATS, data["start"])}
-    return engine.Side(name, cards, is_player=name == "player")
+    side = engine.Side(name, cards, is_player=name == "player")
+    side.trick_floor = data.get("trick_floor", 0.0)
+    return side
 
 
 def replay_rolls(battle):

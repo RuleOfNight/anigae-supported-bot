@@ -99,6 +99,7 @@ class Side:
         self.next_cast = 0
         self.attacked = False
 
+        self.trick_floor = 0.0  # share of a starting stat that Trick Room cannot take; Breach enemies have one
         self.taken_mult = self.dealt_mult = self.heal_mult = 1.0
         self.crit, self.crit_mult, self.crit_heal = CRIT_CHANCE, CRIT_MULT, 0.0
         self.evasion = EVADE_CHANCE
@@ -466,14 +467,15 @@ def check_cards(player_cards: list[Card], enemy_card: Card) -> None:
 
 
 def simulate(player_cards: list[Card], enemy_card: Card, runs: int = 500, seed: int | None = None,
-             enemy_multiplier: float = 1.0) -> dict:
+             enemy_multiplier: float = 1.0, enemy_trick_floor: float = 0.0) -> dict:
     """Fight `runs` battles and summarise them."""
     check_cards(player_cards, enemy_card)
     rng = random.Random(seed)
-    results = [
-        Battle(Side("player", player_cards, True), Side("enemy", [enemy_card], False, enemy_multiplier), rng).run()
-        for _ in range(runs)
-    ]
+    results = []
+    for _ in range(runs):
+        enemy = Side("enemy", [enemy_card], False, enemy_multiplier)
+        enemy.trick_floor = enemy_trick_floor
+        results.append(Battle(Side("player", player_cards, True), enemy, rng).run())
     damages = sorted(result["damage"] for result in results)
     return {
         "average_damage": sum(damages) / runs,

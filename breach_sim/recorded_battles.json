@@ -4776,5 +4776,213 @@
     21110
    ]
   ]
+ },
+ {
+  "name": "Breach tag battle, 4 cards vs World-Ender Yin Yang (first bar)",
+  "player": {
+   "cards": [
+    {
+     "element": "Electric",
+     "talent": "Undying Will",
+     "variant": "",
+     "rarity": "UR"
+    },
+    {
+     "element": "Electric",
+     "talent": "Trick Room",
+     "variant": "atk",
+     "rarity": "SR"
+    },
+    {
+     "element": "Electric",
+     "talent": "Trick Room",
+     "variant": "def",
+     "rarity": "UR"
+    },
+    {
+     "element": "Electric",
+     "talent": "Life Sap",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    15930,
+    13970,
+    14540,
+    13110
+   ]
+  },
+  "enemy": {
+   "cards": [
+    {
+     "element": "Water",
+     "talent": "Yin Yang",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    36140,
+    45240,
+    36140,
+    37440
+   ],
+   "trick_floor": 0.9
+  },
+  "attacks": [
+   {
+    "round": 1,
+    "attacker": "enemy",
+    "damage": 8092,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7838,
+     13970,
+     14540,
+     13110
+    ],
+    "enemy": [
+     36140,
+     45240,
+     63245,
+     37440
+    ]
+   },
+   {
+    "round": 1,
+    "attacker": "player",
+    "damage": 533,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10150,
+     13970,
+     14540,
+     13110
+    ],
+    "enemy": [
+     34162,
+     45240,
+     63245,
+     37440
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "enemy",
+    "damage": 14968,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     0,
+     13970,
+     14540,
+     13110
+    ],
+    "enemy": [
+     34162,
+     83694,
+     36140,
+     41184
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "player",
+    "damage": 14584,
+    "crit": true,
+    "evaded": false,
+    "player": [
+     6422,
+     89271,
+     14540,
+     13110
+    ],
+    "enemy": [
+     17555,
+     40716,
+     36140,
+     41184
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "enemy",
+    "damage": 1215,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5207,
+     89271,
+     14540,
+     13110
+    ],
+    "enemy": [
+     20446,
+     6786,
+     63245,
+     41184
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "player",
+    "damage": 9259,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8443,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     9164,
+     6786,
+     32526,
+     41184
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "enemy",
+    "damage": 1612,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     6831,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     9164,
+     45240,
+     5421,
+     44587
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "player",
+    "damage": 55558,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10067,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     0,
+     45240,
+     5421,
+     44587
+    ]
+   }
+  ]
  }
 ]

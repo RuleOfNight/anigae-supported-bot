@@ -20,6 +20,7 @@ SETUP: dict = {}  # runs before round 1, for talents that only react to events
 VERIFIED = {
     "Trick Room", "Regeneration", "Elemental Drain", "Berserker", "Life Sap", "Rising Resolve",
     "Blood Surge", "Arcane Affinity", "Undying Will", "Recoil", "Reversion", "Final Verdict", "Brutality",
+    "Yin Yang",
 }
 
 
@@ -54,8 +55,9 @@ def trick_room(b, me, foe, card, i):
     gap = foe.stat[key] - me.stat[key]
     if gap > 0:
         moved = floor(gap * card.pct(60))
-        foe.stat[key] = max(1, foe.stat[key] - moved)
-        me.gain(key, moved)
+        least = max(1, floor(foe.start[key] * foe.trick_floor))
+        foe.stat[key] = min(foe.stat[key], max(least, foe.stat[key] - moved))
+        me.gain(key, moved)  # in full, even when the floor saves part of the foe's stat
 
 
 @active("Regeneration")
@@ -587,8 +589,12 @@ def underdog(b, me, foe, card, i):
 def yin_yang(b, me, foe, card, i):
     if me.yang:
         me.yang = False
-        me.buff("atk", 0.75, turns=1)
+        # Both ATK gains count from the ATK before this cast: the first does not shrink the second.
+        atk = me.stat["atk"]
         me.buff("atk", card.pct(5))
+        lasting, me.stat["atk"] = me.stat["atk"] - atk, atk
+        me.buff("atk", 0.75, turns=1)
+        me.stat["atk"] += lasting
         me.buff("spd", card.pct(5))
     else:
         me.yang = True

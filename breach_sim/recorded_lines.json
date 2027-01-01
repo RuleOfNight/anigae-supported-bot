@@ -2570,5 +2570,113 @@
 10,
 "**__enemy__** has faster speed! It goes first! **__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP! **__enemy__** deals **480** damage to **__player__**! It was not very effective... **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__** has won the battle!"
 ]
+},
+"Breach tag battle, 4 cards vs World-Ender Yin Yang (first bar)": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Yin Yang**, gaining a **Yang** buff, increasing its DEF by 75% and healing __0__ HP to all allies!"
+],
+[
+1,
+"**__enemy__** deals **8,092** damage to **__player__**! It was not very effective..."
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __1,445__ damage to **__enemy__**, and heals for __2312__ HP!"
+],
+[
+1,
+"**__player__** deals **533** damage to **__enemy__**! It was super effective!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Yin Yang**, gaining a **Yin** buff, increasing its ATK by 75% and permanently increasing its ATK and SPD by __10__%!"
+],
+[
+2,
+"**__enemy__** deals **14,968** damage to **__player__**! It was not very effective..."
+],
+[
+2,
+"**__player__** has activated **Undying Will** and becomes invulnerable to damage!"
+],
+[
+2,
+"**__player__**'s **Undying Will** resolves, reviving itself with __20__% HP and increasing its damage dealt by __40__%!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __2,023__ damage to **__enemy__**, and heals for __3236__ HP! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** deals **14,584** damage to **__enemy__**! It was super effective! **CRITICAL HIT!**"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__**'s **CARD** uses **Yin Yang**, gaining a **Yang** buff, increasing its DEF by 75% and healing __2891__ HP to all allies!"
+],
+[
+3,
+"**__enemy__** deals **1,215** damage to **__player__**! It was not very effective..."
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __2,023__ damage to **__enemy__**, and heals for __3236__ HP! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' DEF!"
+],
+[
+3,
+"**__player__** deals **9,259** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__**'s **CARD** uses **Yin Yang**, gaining a **Yin** buff, increasing its ATK by 75% and permanently increasing its ATK and SPD by __10__%!"
+],
+[
+4,
+"**__enemy__** deals **1,612** damage to **__player__**! It was not very effective..."
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __2,023__ damage to **__enemy__**, and heals for __3236__ HP! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+4,
+"**__player__** deals **55,558** damage to **__enemy__**! It was super effective!"
+]
+]
 }
 }

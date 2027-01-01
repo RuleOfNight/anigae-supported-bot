@@ -89,12 +89,37 @@ class BreachTest(unittest.TestCase):
         card = breach.herald("salvation")
         seen = []
         original = engine.simulate
-        engine.simulate = lambda team, enemy, runs, seed, multiplier: seen.append(multiplier) or {"average_damage": 1000}
+        engine.simulate = lambda team, enemy, runs, seed, multiplier, floor: seen.append(multiplier) or {"average_damage": 1000}
         try:
             result = breach.simulate_breach([], card, phase, difficulty, tag)
         finally:
             engine.simulate = original
         return round(seen[0], 4), round(result["credit_each"], 4)
+
+    def test_trick_room_leaves_breach_enemies_ninety_percent(self):
+        strong = {**STATS, "atk": 4000}
+        fight, me, foe = battle("Trick Room", foe_stats=strong)
+        cast = lambda: engine.ACTIVE["Trick Room"](fight, me, foe, me.cards[0], 0)
+        cast()
+        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (47200, 1))  # outside Breach there is no floor
+        fight, me, foe = battle("Trick Room", foe_stats=strong)
+        foe.trick_floor = breach.TRICK_FLOOR
+        cast()
+        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (47200, 36000))
+        me.stat["atk"], foe.stat["atk"] = 4000, 20000  # already below the floor: nothing to lose, nothing given back
+        cast()
+        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (23200, 20000))
+
+    def test_every_breach_fight_uses_the_trick_room_floor(self):
+        team = [engine.Card("a", "Neutral", STATS, "Trick Room", "UR", "atk")]
+        floors, original = [], engine.Battle.run
+        engine.Battle.run = lambda fight: floors.append(fight.enemy.trick_floor) or original(fight)
+        try:
+            breach.fight(team, breach.herald("salvation"), seed=1)
+            breach.simulate_breach(team, breach.herald("salvation"), tag=False, runs=1, seed=1)
+        finally:
+            engine.Battle.run = original
+        self.assertEqual(floors, [0.9, 0.9])
 
     def test_multipliers(self):
         self.assertEqual(self.enemy_start("chaos", "medium", False), (1.0, 1000))

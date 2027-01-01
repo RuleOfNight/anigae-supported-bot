@@ -25,7 +25,7 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
   Khớp từng điểm mọi đòn trong các trận đã ghi (2026-12-22; team 1, 2, 3 card; có khắc hệ, crit, buff và giảm sát thương).
 - [LOG] `atk_đầu_trận` là ATK cuối của cả team lúc vào trận, KHÔNG phải base stat của card.
 - [LOG] Mọi stat, kể cả HP, nhân 10 khi vào trận.
-- [LOG] Stat team = TỔNG các card (1, 2, 3 card). Với 4 card: suy ra, chờ log tag.
+- [LOG] Stat team = TỔNG các card (1, 2, 3, 4 card).
 - [LOG] Crit x1.75. Buff/debuff chỉ đổi `atk`, không đổi `atk_đầu_trận`.
 - [LOG] Giảm sát thương nhân thẳng vào cuối, trước khi làm tròn xuống (Berserker 26% là x0.74).
 - [LOG] Đánh tối đa 19 round; vừa vào round 20 là hết trận, địch chưa chết thì thua. Trong mỗi round: SPD cao đi trước.
@@ -86,6 +86,12 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 
 - [LOG] Trick Room dùng ATK hiện tại hai bên, UR mult = 1.2, địch mất đúng lượng mình nhận. ATK mình cao hơn thì thất bại.
 - [LOG] Trick Room DEF: cùng công thức với bản ATK (UR 1.2).
+- [LOG] Trong Clan Breach, Trick Room không kéo boss xuống dưới 90% stat đầu trận; mình vẫn nhận đủ 120% / 108% chênh lệch.
+  2/2 lần cast (ATK SR, DEF UR; trận tag 2027-01-02). `/dg` thì không có mức sàn này (10/10 lần, 2026-12-22).
+  Buff của boss hết hạn sau đó vẫn bị trừ tiếp: ATK 40,716 (90%) còn 6,786 (15%) khi hết Yin.
+- [?] Mức sàn 90% với Herald: suy ra giống boss.
+- [LOG] Yin Yang UR: Yang +75% DEF và hồi 8%; Yin +75% ATK trong 1 lượt, cộng vĩnh viễn +10% ATK và SPD.
+  Hai phần ATK đều tính theo ATK trước khi cast.
 - [LOG] Arcane Affinity: khuếch đại khoảng cách tới 1.0 của hệ số hệ, cho CẢ HAI team, tính trước khi làm tròn.
   UR 34%: 1.5 -> 1.67, 0.5 -> 0.33. SR 30%: 1.65, 0.35. Bật ở lượt đầu của team có Arcane. Reversion không xóa.
   Mỗi round: floor(6% UR / 5% SR max HP địch) x hệ số hệ đã khuếch đại, theo hệ của card.
@@ -146,6 +152,10 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [?] Mức +/-% hồi mana cộng dồn với nhau.
 - [?] Blessing coi như stat gốc của team, nên talent tính theo stat gốc cũng được lợi.
 
+- [LOG] Zombie Mode (chưa có trong engine, mới có 1 trận): hết thanh máu đầu, boss sống lại đầy máu, ATK +50%, và mất
+  15% max HP sau mỗi round. Hạ hết cả hai thanh: 7,500 + 9,000 (7,500 x1.20 vì xong ở round 6), x2.25 (tag) x1.25
+  (Impossible) = 46,406, mỗi người một nửa. Tức damage lên World-Ender tính theo % thanh máu, không theo HP trong trận.
+
 ## Giả định trong `talents.py` cần log để kiểm chứng
 
 - [?] Silence: một lần cast câm 3 lượt, chặn cả talent chủ động lẫn [PSV]. Undying Will vẫn cứu được.
@@ -167,7 +177,7 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 
 ## Tin nhắn trận đấu
 
-- [LOG] `narrator.py` dựng lại từng câu. So với 14 trận đã ghi (`recorded_lines.json`): 621/629 câu giống hệt, 8 câu lệch
+- [LOG] `narrator.py` dựng lại từng câu. So với 15 trận đã ghi (`recorded_lines.json`): 647/655 câu giống hệt, 8 câu lệch
   đều do các lần tung chiêu lệch 1 round ở mục Mana.
 - [LOG] Đầu round 20 trận dừng và địch được tính thắng.
 - [?] Talent chưa có log thì câu chữ do bot tự ghép từ thay đổi thật trong engine, không phải nguyên văn của game.

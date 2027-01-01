@@ -195,6 +195,13 @@ def _trick_room(n, b, me, foe, card, before, hits):
     return [f", empowering itself with {n.side(foe)}' {LABEL[key]}!"]
 
 
+def _yin_yang(n, b, me, foe, card, before, hits):
+    if me.yang:
+        return [f", gaining a **Yang** buff, increasing its DEF by 75% and healing __{_healed(me)}__ HP to all allies!"]
+    return [", gaining a **Yin** buff, increasing its ATK by 75% and permanently increasing its ATK and SPD by "
+            f"__{round(card.pct(5) * 100)}__%!"]
+
+
 def _regeneration(n, b, me, foe, card, before, hits):
     return [f", buffing itself with a stack of {n.talent('Regeneration')} and healing itself for __{_healed(me)}__ HP!"]
 
@@ -289,7 +296,7 @@ def _temporal_rewind(n, b, me, foe, card, before, hits):
 
 
 SENTENCES = {
-    "Trick Room": _trick_room, "Regeneration": _regeneration, "Elemental Drain": _elemental_drain,
+    "Yin Yang": _yin_yang, "Trick Room": _trick_room, "Regeneration": _regeneration, "Elemental Drain": _elemental_drain,
     "Restricted Instinct": _restricted_instinct, "Celestial Blessing": _celestial_blessing,
     "Berserker": _berserker, "Life Sap": _life_sap, "Rising Resolve": _rising_resolve,
     "Blood Surge": _blood_surge, "Arcane Affinity": _arcane_affinity, "Recoil": _recoil,
