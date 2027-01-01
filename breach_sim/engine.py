@@ -519,7 +519,7 @@ def simulate(player_cards: list[Card], enemy_card: Card, runs: int = 500, seed: 
     damages = sorted(result["damage"] for result in results)
     return {
         "average_damage": sum(damages) / runs,
-        "bars": [result["bars"] for result in results],
+        "bars": [(result["bars"], result["rounds"]) for result in results],
         "low": damages[runs // 10],
         "high": damages[min(runs - 1, runs * 9 // 10)],
         "win_rate": sum(result["won"] for result in results) / runs,

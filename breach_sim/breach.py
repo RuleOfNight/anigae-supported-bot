@@ -21,7 +21,7 @@ from .narrator import Narrator
 DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10), "impossible": (1.50, 1.25)}
 TAG_ENEMY_STATS = 1.30
 BAR_CREDIT = 7500  # for emptying one HP bar; the World-Ender has two, the second as a zombie
-ANNIHILATION = 1.20  # on the zombie bar when it is emptied too. Recorded at 6 rounds; may depend on them
+ANNIHILATION, ANNIHILATION_LOSS = 1.50, 0.05  # bonus on an emptied zombie bar, and what every round takes off it
 TRICK_FLOOR = 0.90  # Trick Room cannot bring a Breach enemy below this share of its starting stat
 TAG_CREDIT_EACH = 1.125  # total 2.25, split between the two players
 
@@ -141,10 +141,14 @@ def _enemy_multiplier(phase: str, difficulty: str, tag: bool) -> float:
     return DIFFICULTY[difficulty][0] * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
 
 
-def _credit(bars: tuple[float, float], difficulty: str, tag: bool, herald_stacks: int) -> float:
+def _annihilation(rounds: int) -> float:
+    return max(1.0, ANNIHILATION - ANNIHILATION_LOSS * rounds)
+
+
+def _credit(bars: tuple[float, float], rounds: int, difficulty: str, tag: bool, herald_stacks: int) -> float:
     """Contribution each player gets for the emptied shares of the first and the zombie bar."""
     first, zombie = bars
-    base = BAR_CREDIT * (first + zombie * (ANNIHILATION if zombie >= 1 else 1))
+    base = BAR_CREDIT * (first + zombie * (_annihilation(rounds) if zombie >= 1 else 1))
     return base * DIFFICULTY[difficulty][1] * (TAG_CREDIT_EACH if tag else 1) * (1 + STACK_BONUS * herald_stacks)
 
 
@@ -243,7 +247,7 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
         enemy_side.shields, herald_stacks = HERALD_SHIELDS, 0
     narrator = Narrator(emoji)
     result = engine.Battle(player_side, enemy_side, random.Random(seed), narrator=narrator).run()
-    result["credit_each"] = round(_credit(result["bars"], difficulty, tag, herald_stacks))
+    result["credit_each"] = round(_credit(result["bars"], result["rounds"], difficulty, tag, herald_stacks))
     return result, narrator.frames
 
 
@@ -257,7 +261,7 @@ def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "c
     result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag),
                              lambda side: _prepare_enemy(side, phase))
     bars = result.pop("bars")
-    result["credit_each"] = sum(_credit(pair, difficulty, tag, herald_stacks) for pair in bars) / len(bars)
+    result["credit_each"] = sum(_credit(pair, rounds, difficulty, tag, herald_stacks) for pair, rounds in bars) / len(bars)
     return result
 
 
