@@ -17,6 +17,7 @@ LINES = json.loads((Path(engine.__file__).parent / "recorded_lines.json").read_t
 MISTIMED = {
     "1 card vs Regeneration": 3, "3 cards, 3 actives vs Rising Resolve": 1,
     "Recoil, 2 actives vs Restricted Instinct": 1, "Reversion triggers in round 3": 3,
+    "Breach tag battle, 4 cards vs World-Ender Yin Yang": 2,
 }
 
 
@@ -39,7 +40,7 @@ class NarratorTest(unittest.TestCase):
                     else:
                         missing.append(line)
                 self.assertEqual(len(missing), MISTIMED.get(battle["name"], 0), missing)
-                if "last_round" not in real:  # recorded up to the first bar only: the boss then rose as a zombie
+                if "last_round" not in real:  # recorded without the closing line
                     continue
                 last, text = real["last_round"]
                 self.assertEqual(" ".join(line for round_, line in mine if round_ == last), text)
@@ -58,7 +59,9 @@ class NarratorTest(unittest.TestCase):
         team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 320), talent) for talent in ("Life Sap", "Brutality", "Undying Will", "Poison")]
         boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 2200), "Divine Fortune")
         told, _ = breach.fight(team, boss, seed=5)
-        silent = engine.Battle(engine.Side("Team", team, True), engine.Side("Boss", [boss], False, 1.3), random.Random(5)).run()
+        enemy = engine.Side("Boss", [boss], False, 1.3)
+        enemy.trick_floor, enemy.second_bar = breach.TRICK_FLOOR, True
+        silent = engine.Battle(engine.Side("Team", team, True), enemy, random.Random(5)).run()
         self.assertEqual(told["log"][-1]["enemy"], silent["log"][-1]["enemy"])
         self.assertEqual(told["damage"], silent["damage"])
 

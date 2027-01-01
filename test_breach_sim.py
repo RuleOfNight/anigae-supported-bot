@@ -89,7 +89,7 @@ class BreachTest(unittest.TestCase):
         card = breach.herald("salvation")
         seen = []
         original = engine.simulate
-        engine.simulate = lambda team, enemy, runs, seed, multiplier, floor: seen.append(multiplier) or {"average_damage": 1000}
+        engine.simulate = lambda team, enemy, runs, seed, multiplier, prepare: seen.append(multiplier) or {"bars": [(1, 0), (1, 1)]}
         try:
             result = breach.simulate_breach([], card, phase, difficulty, tag)
         finally:
@@ -122,9 +122,10 @@ class BreachTest(unittest.TestCase):
         self.assertEqual(floors, [0.9, 0.9])
 
     def test_multipliers(self):
-        self.assertEqual(self.enemy_start("chaos", "medium", False), (1.0, 1000))
-        self.assertEqual(self.enemy_start("chaos", "impossible", True), (1.95, 1000 * 1.25 * 1.125))
-        self.assertEqual(self.enemy_start("collapse", "easy", True), (0.455, 1000 * 0.85 * 1.125))
+        average = 7500 * (1 + 2.2) / 2  # one run emptied the first bar only, the other both
+        self.assertEqual(self.enemy_start("chaos", "medium", False), (1.0, average))
+        self.assertEqual(self.enemy_start("chaos", "impossible", True), (1.95, average * 1.25 * 1.125))
+        self.assertEqual(self.enemy_start("collapse", "easy", True), (0.455, average * 0.85 * 1.125))
 
     def test_phase_stats_agree_with_the_dungeon_levels_used_by_the_bot(self):
         def scale(level):
@@ -178,15 +179,15 @@ class BreachTest(unittest.TestCase):
         self.assertEqual(breach._talent_name("Copy Cat"), "Copycat")
         self.assertEqual(breach._talent_name("Life Sap [PSV]"), "Life Sap")
 
-    def test_credit_stops_at_the_boss_hp(self):
+    def test_credit_counts_both_bars_and_no_overkill(self):
         strong = [engine.Card(str(i), "Fire", dict.fromkeys(engine.STATS, 3000), "Life Sap") for i in range(4)]
         boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 1000), "Regeneration")
         result, frames = breach.fight(strong, boss, difficulty="impossible", seed=1)
         self.assertTrue(result["won"])
         self.assertEqual(frames[0]["enemy"]["max_hp"], 19500)
-        self.assertEqual((result["damage"], result["credit_each"]), (19500, round(19500 * 1.25 * 1.125)))
+        self.assertEqual((result["damage"], result["credit_each"]), (2 * 19500, 23203))
         solo, _ = breach.fight(strong[:3], boss, difficulty="easy", seed=1)
-        self.assertEqual((solo["damage"], solo["credit_each"]), (7000, 5950))
+        self.assertEqual((solo["damage"], solo["credit_each"]), (2 * 7000, round(16500 * 0.85)))
 
     def test_credit_loses_what_the_boss_healed(self):
         weak = [engine.Card(str(i), "Fire", dict.fromkeys(engine.STATS, 350), "Life Sap") for i in range(3)]
@@ -194,6 +195,32 @@ class BreachTest(unittest.TestCase):
         result, frames = breach.fight(weak, boss, seed=1)
         self.assertFalse(result["won"])
         self.assertEqual(result["damage"], 25000 - frames[-1]["enemy"]["hp"])
+        self.assertEqual(result["credit_each"], round(7500 * result["damage"] / 25000))
+
+    def test_zombie_bar(self):
+        boss = engine.Card("Boss", "Neutral", dict.fromkeys(engine.STATS, 1000), "Protector")
+        fight = engine.Battle(engine.Side("Team", [engine.Card("A", "Neutral", STATS, "Life Sap")], True),
+                              engine.Side("Boss", [boss], False), rolls=lambda *_: False)
+        foe = fight.enemy
+        foe.second_bar, foe.hp = True, 0
+        fight._raise_zombie()
+        self.assertEqual((foe.hp, foe.stat["atk"], foe.stat["def"]), (10000, 15000, 7500))
+        self.assertEqual(fight._bars(), (1.0, 0.0))
+        self.assertFalse(fight._decay())
+        self.assertEqual((foe.hp, fight._damage_done()), (8500, 11500))
+        foe.expire_buffs()
+        self.assertEqual(foe.stat["def"], 10000)
+        foe.hp = 1000
+        self.assertTrue(fight._decay())  # decay can finish it
+        fight._raise_zombie()
+        self.assertFalse(foe.alive)  # and it rises only once
+        self.assertEqual(round(breach._credit((1, 0.5), "medium", False, 0)), 11250)
+
+    def test_heralds_have_one_bar(self):
+        team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 3000), "Life Sap")]
+        result, frames = breach.fight(team, breach.herald("damnation"), "herald", seed=1)
+        self.assertEqual((result["won"], result["bars"], result["credit_each"]), (True, (1.0, 0.0), 7500))
+        self.assertFalse(any(frame["enemy"]["zombie"] for frame in frames))
 
     def test_gambits(self):
         docs = [dict(card_name=name, card_element="Fire", card_talent="Life Sap", card_talent_description="",
@@ -286,8 +313,8 @@ class BreachTest(unittest.TestCase):
     def test_herald_stacks_raise_only_world_ender_credit(self):
         team = [engine.Card("A", "Fire", dict.fromkeys(engine.STATS, 3000), "Life Sap")]
         boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 1000), "Protector")
-        self.assertEqual(breach.fight(team, boss, seed=1, herald_stacks=20)[0]["credit_each"], 10500)
-        self.assertEqual(breach.fight(team, boss, "herald", seed=1, herald_stacks=20)[0]["credit_each"], 10000)
+        self.assertEqual(breach.fight(team, boss, seed=1, herald_stacks=20)[0]["credit_each"], 17325)
+        self.assertEqual(breach.fight(team, boss, "herald", seed=1, herald_stacks=20)[0]["credit_each"], 7500)
 
     def test_atrophy_halves_healing_and_mana(self):
         def side():

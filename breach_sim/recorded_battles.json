@@ -4778,7 +4778,7 @@
   ]
  },
  {
-  "name": "Breach tag battle, 4 cards vs World-Ender Yin Yang (first bar)",
+  "name": "Breach tag battle, 4 cards vs World-Ender Yin Yang",
   "player": {
    "cards": [
     {
@@ -4828,7 +4828,8 @@
     36140,
     37440
    ],
-   "trick_floor": 0.9
+   "trick_floor": 0.9,
+   "second_bar": true
   },
   "attacks": [
    {
@@ -4981,6 +4982,82 @@
      45240,
      5421,
      44587
+    ]
+   },
+   {
+    "round": 5,
+    "attacker": "enemy",
+    "damage": 1209,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8858,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     33610,
+     33930,
+     32526,
+     44587
+    ]
+   },
+   {
+    "round": 5,
+    "attacker": "player",
+    "damage": 9259,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     12094,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     22328,
+     33930,
+     32526,
+     44587
+    ]
+   },
+   {
+    "round": 6,
+    "attacker": "enemy",
+    "damage": 2579,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     9515,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     16907,
+     72384,
+     5421,
+     47730
+    ]
+   },
+   {
+    "round": 6,
+    "attacker": "player",
+    "damage": 55558,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     12751,
+     89271,
+     72986,
+     13110
+    ],
+    "enemy": [
+     0,
+     72384,
+     5421,
+     47730
     ]
    }
   ]

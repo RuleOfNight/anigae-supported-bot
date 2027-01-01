@@ -133,7 +133,7 @@ def side_text(name: str, view: dict, before: dict, element_emojis: dict) -> str:
     stats = "  ·  ".join(f"{icon} {view[key]:,}{change(view[key], before[key])}"
                          for icon, key in (("⚔️", "atk"), ("🛡️", "def"), ("💨", "spd")))
     lines = [
-        f"### {''.join(element_emojis[element] for element in view['elements'])} {name}",
+        f"### {''.join(element_emojis[element] for element in view['elements'])} {name}" + ("  ☠️ Zombie" if view["zombie"] else ""),
         f"{health_bar(view['hp'] / view['max_hp'])} **{math.ceil(100 * view['hp'] / view['max_hp'])}%**",
         f"**{view['hp']:,}** / {view['max_hp']:,} HP{change(view['hp'], before['hp'])}",
         f"-# {stats}" + (f"  ·  🔰 {view['shields']} shield" if view["shields"] else ""),
@@ -250,7 +250,8 @@ class BreachBattleView(ui.LayoutView):
 
     def _ending(self) -> str:
         enemy, won = self.frames[-1]["enemy"], self.result["won"]
-        remaining = "" if won else f"  ·  boss còn {math.ceil(100 * enemy['hp'] / enemy['max_hp'])}% máu"
+        left = f"còn {math.ceil(100 * enemy['hp'] / enemy['max_hp'])}% máu"
+        remaining = "" if won else f"  ·  đã hạ thanh 1, zombie {left}" if enemy["zombie"] else f"  ·  boss {left}"
         return (f"## {'🏆 Chiến thắng' if won else '💀 Thất bại'}\n"
                 f"### Credit{' mỗi người' if self.tag else ''}: {self.result['credit_each']:,}\n"
                 f"-# 💥 {self.result['damage']:,} damage  ·  🕐 {self.result['rounds']} round{remaining}{self.note}")
@@ -268,8 +269,9 @@ class BreachBattleView(ui.LayoutView):
             lines = [f"-# {sentence}" for sentences in actions[-2:-1] for sentence in sentences]
             lines += [f"> {sentence}" for sentence in actions[-1]]
         # A boss is its own team, so "Atom's Atom uses" reads better as "Atom uses".
-        twice = f"**__{self.enemy_name}__**'s **{self.enemy_name}** uses"
-        lines = [line.replace(twice, f"**__{self.enemy_name}__** uses") for line in lines]
+        for suffix in ("", " [Zombie Mode] ☠️"):
+            who = f"**__{self.enemy_name}__**{suffix}"
+            lines = [line.replace(f"{who}'s **{self.enemy_name}** uses", f"{who} uses") for line in lines]
         return f"### Round {frame['round']} / {engine.MAX_ROUNDS}\n" + "\n".join(fit(lines, limit - 70 - len(lines)))
 
     async def _skip(self, interaction: discord.Interaction) -> None:

@@ -83,6 +83,13 @@ class Narrator:
             self.line(battle, f"{self.side(me)} deals **{damage:,}** damage to {self.side(foe)}! "
                               f"{effect_text(multiplier)} {'**CRITICAL HIT!**' if crit else ''}".rstrip())
 
+    def zombie(self, battle, side) -> None:
+        self.line(battle, f"{self.side(side)} enters [Zombie Mode] ☠️!", "ATK increased by __50__%! DEF decreased by __25__%!",
+                  "The zombie will decay __15__% of its max HP each round. Defeat it quickly!")
+
+    def decay(self, battle, amount: int) -> None:
+        self.line(battle, f"☠️ The zombie decays, losing **{amount:,}** HP!")
+
     def finish(self, battle) -> None:
         winner = battle.player if battle.player.alive and not battle.enemy.alive else battle.enemy
         self.line(battle, f"{self.side(winner)} has won the battle!")
@@ -111,7 +118,7 @@ class Narrator:
 
     @staticmethod
     def side(side) -> str:
-        return f"**__{side.name}__**"
+        return f"**__{side.name}__**" + (" [Zombie Mode] ☠️" if side.zombie else "")
 
     def talent(self, name: str) -> str:
         return f"**{name}** {self.emoji(name)}".rstrip()
@@ -127,7 +134,7 @@ class Narrator:
         return {
             "hp": max(0, side.hp), "max_hp": side.max_hp, "atk": side.stat["atk"], "def": side.stat["def"],
             "spd": side.stat["spd"], "mana": side.mana, "max_mana": side.max_mana, "elements": list(side.elements),
-            "shields": side.shields,
+            "shields": side.shields, "zombie": side.zombie,
         }
 
     @staticmethod

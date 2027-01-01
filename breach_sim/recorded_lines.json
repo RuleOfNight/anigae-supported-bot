@@ -2571,7 +2571,7 @@
 "**__enemy__** has faster speed! It goes first! **__enemy__**'s **CARD** uses **Life Sap**, inflicting __452__ damage to **__player__**, and heals for __723__ HP! **__enemy__** deals **480** damage to **__player__**! It was not very effective... **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Arcane Affinity**, dealing __2422__ **Ground** damage to all enemies! It was super effective! **__player__** has won the battle!"
 ]
 },
-"Breach tag battle, 4 cards vs World-Ender Yin Yang (first bar)": {
+"Breach tag battle, 4 cards vs World-Ender Yin Yang": {
 "lines": [
 [
 1,
@@ -2676,6 +2676,66 @@
 [
 4,
 "**__player__** deals **55,558** damage to **__enemy__**! It was super effective!"
+],
+[
+4,
+"**__enemy__** [Zombie Mode] ☠️ enters [Zombie Mode] ☠️! ATK increased by __50__%! DEF decreased by __25__%! The zombie will decay __15__% of its max HP each round. Defeat it quickly!"
+],
+[
+4,
+"☠️ The zombie decays, losing **5,421** HP!"
+],
+[
+5,
+"**__enemy__** [Zombie Mode] ☠️ has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** [Zombie Mode] ☠️'s **CARD** uses **Yin Yang**, gaining a **Yang** buff, increasing its DEF by 75% and healing __2891__ HP to all allies!"
+],
+[
+5,
+"**__enemy__** [Zombie Mode] ☠️ deals **1,209** damage to **__player__**! It was not very effective..."
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __2,023__ damage to **__enemy__** [Zombie Mode] ☠️, and heals for __3236__ HP! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **9,259** damage to **__enemy__** [Zombie Mode] ☠️! It was super effective!"
+],
+[
+5,
+"☠️ The zombie decays, losing **5,421** HP!"
+],
+[
+6,
+"**__enemy__** [Zombie Mode] ☠️ has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** [Zombie Mode] ☠️'s **CARD** uses **Yin Yang**, gaining a **Yin** buff, increasing its ATK by 75% and permanently increasing its ATK and SPD by __10__%!"
+],
+[
+6,
+"**__enemy__** [Zombie Mode] ☠️ deals **2,579** damage to **__player__**! It was not very effective..."
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__**'s **CARD** uses **Life Sap**, inflicting __2,023__ damage to **__enemy__** [Zombie Mode] ☠️, and heals for __3236__ HP!"
+],
+[
+6,
+"**__player__** deals **55,558** damage to **__enemy__** [Zombie Mode] ☠️! It was super effective!"
 ]
 ]
 }

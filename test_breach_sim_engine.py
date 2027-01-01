@@ -20,7 +20,7 @@ def build_side(name, data):
     ]
     cards[0].stats = {key: value // 10 for key, value in zip(engine.STATS, data["start"])}
     side = engine.Side(name, cards, is_player=name == "player")
-    side.trick_floor = data.get("trick_floor", 0.0)
+    side.trick_floor, side.second_bar = data.get("trick_floor", 0.0), data.get("second_bar", False)
     return side
 
 

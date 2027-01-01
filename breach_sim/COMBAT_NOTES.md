@@ -130,8 +130,10 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [OK] Salvation (Light): Divine Blessing. Damnation (Dark): Restricted Instinct. Base stat đều 90/90/90/90.
   Hệ của herald đổi theo từng kỳ.
 - [OK] Hạ hết thanh máu trận của herald: +1 stack mỗi lượt đánh, tối đa 20, mỗi stack +0.25% damage lên World-Ender.
-- [USER] Credit của một lượt đánh = máu boss mất tính tới cuối trận: đánh dư không được thêm, phần boss đã hồi bị trừ
-  (boss 30k, cuối trận còn 15k thì credit 15k).
+- [USER][LOG] Credit tính trên cả hai thanh máu của boss (thanh thường và thanh zombie bằng nhau), theo phần đã mất ở cuối
+  trận: đánh dư không được thêm, phần boss đã hồi bị trừ. Mỗi thanh đầy = 7,500, thanh zombie x1.20 khi hạ hết, rồi nhân
+  độ khó và Tag. Trận 2027-01-02: (7,500 + 9,000) x 1.25 x 1.125 = 23,203 mỗi người, khớp.
+- [?] x1.20 ("Annihilation", ghi kèm "Rounds: 6") có đổi theo số round không. Hạ dở thanh zombie: suy ra theo tỉ lệ, không x1.20.
 - [USER] Tag: 2 card của người mời xếp trước.
 - [USER] Chaos: boss đổi hệ mỗi 20 phút, nên lệnh hỏi hệ hiện tại của boss để tính element multiplier.
 - [USER] Gambit (chỉ ở phase Gambit, boss còn 40% tới 20% HP), chọn ngẫu nhiên một:
@@ -152,9 +154,10 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [?] Mức +/-% hồi mana cộng dồn với nhau.
 - [?] Blessing coi như stat gốc của team, nên talent tính theo stat gốc cũng được lợi.
 
-- [LOG] Zombie Mode (chưa có trong engine, mới có 1 trận): hết thanh máu đầu, boss sống lại đầy máu, ATK +50%, và mất
-  15% max HP sau mỗi round. Hạ hết cả hai thanh: 7,500 + 9,000 (7,500 x1.20 vì xong ở round 6), x2.25 (tag) x1.25
-  (Impossible) = 46,406, mỗi người một nửa. Tức damage lên World-Ender tính theo % thanh máu, không theo HP trong trận.
+- [LOG] Zombie Mode (1 trận, khớp mọi đòn): hết thanh đầu, boss sống lại một lần với đầy máu, ATK +50%, DEF -25% stat gốc,
+  và mất 15% max HP ở cuối mỗi round, tính cả round vừa sống lại. Damage dư của đòn hạ thanh đầu không chuyển sang.
+- [LOG] Phần DEF -25% không còn ở lượt kế của boss (0 rồi lên 32,526 = 5,421 + Yang). [?] Có thật luôn chỉ kéo dài 1 lượt không.
+- [?] Herald không có thanh zombie.
 
 ## Giả định trong `talents.py` cần log để kiểm chứng
 
@@ -177,7 +180,7 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 
 ## Tin nhắn trận đấu
 
-- [LOG] `narrator.py` dựng lại từng câu. So với 15 trận đã ghi (`recorded_lines.json`): 647/655 câu giống hệt, 8 câu lệch
+- [LOG] `narrator.py` dựng lại từng câu. So với 15 trận đã ghi (`recorded_lines.json`): 660/670 câu giống hệt, 10 câu lệch
   đều do các lần tung chiêu lệch 1 round ở mục Mana.
 - [LOG] Đầu round 20 trận dừng và địch được tính thắng.
 - [?] Talent chưa có log thì câu chữ do bot tự ghép từ thay đổi thật trong engine, không phải nguyên văn của game.

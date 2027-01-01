@@ -20,6 +20,8 @@ from .narrator import Narrator
 # (enemy stats, contribution) from the official Breach page
 DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10), "impossible": (1.50, 1.25)}
 TAG_ENEMY_STATS = 1.30
+BAR_CREDIT = 7500  # for emptying one HP bar; the World-Ender has two, the second as a zombie
+ANNIHILATION = 1.20  # on the zombie bar when it is emptied too. Recorded at 6 rounds; may depend on them
 TRICK_FLOOR = 0.90  # Trick Room cannot bring a Breach enemy below this share of its starting stat
 TAG_CREDIT_EACH = 1.125  # total 2.25, split between the two players
 
@@ -139,9 +141,16 @@ def _enemy_multiplier(phase: str, difficulty: str, tag: bool) -> float:
     return DIFFICULTY[difficulty][0] * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
 
 
-def _credit_rate(difficulty: str, tag: bool) -> float:
-    """Contribution each player gets per point of damage."""
-    return DIFFICULTY[difficulty][1] * (TAG_CREDIT_EACH if tag else 1)
+def _credit(bars: tuple[float, float], difficulty: str, tag: bool, herald_stacks: int) -> float:
+    """Contribution each player gets for the emptied shares of the first and the zombie bar."""
+    first, zombie = bars
+    base = BAR_CREDIT * (first + zombie * (ANNIHILATION if zombie >= 1 else 1))
+    return base * DIFFICULTY[difficulty][1] * (TAG_CREDIT_EACH if tag else 1) * (1 + STACK_BONUS * herald_stacks)
+
+
+def _prepare_enemy(side: engine.Side, phase: str) -> None:
+    side.trick_floor = TRICK_FLOOR
+    side.second_bar = phase != "herald"
 
 
 def random_gambit(tag: bool = False) -> str:
@@ -223,7 +232,7 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
         copied = replace(enemy, talent=_strongest(team).talent, variant=_strongest(team).variant)
     player_side = engine.Side(team_name, team, True)
     enemy_side = engine.Side(enemy.name, [enemy], False, _enemy_multiplier(phase, difficulty, tag), copied)
-    enemy_side.trick_floor = TRICK_FLOOR
+    _prepare_enemy(enemy_side, phase)
     if gambit:
         _apply_gambit(gambit, player_side, enemy_side)
     if blessing:
@@ -234,7 +243,7 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
         enemy_side.shields, herald_stacks = HERALD_SHIELDS, 0
     narrator = Narrator(emoji)
     result = engine.Battle(player_side, enemy_side, random.Random(seed), narrator=narrator).run()
-    result["credit_each"] = round(result["damage"] * _credit_rate(difficulty, tag) * (1 + STACK_BONUS * herald_stacks))
+    result["credit_each"] = round(_credit(result["bars"], difficulty, tag, herald_stacks))
     return result, narrator.frames
 
 
@@ -245,8 +254,10 @@ def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "c
         raise ValueError("Tag dùng tối đa 4 card, solo tối đa 3 card.")
     if not 0 <= herald_stacks <= MAX_STACKS:
         raise ValueError("herald_stacks phải từ 0 đến 20.")
-    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag), TRICK_FLOOR)
-    result["credit_each"] = result["average_damage"] * _credit_rate(difficulty, tag) * (1 + STACK_BONUS * herald_stacks)
+    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag),
+                             lambda side: _prepare_enemy(side, phase))
+    bars = result.pop("bars")
+    result["credit_each"] = sum(_credit(pair, difficulty, tag, herald_stacks) for pair in bars) / len(bars)
     return result
 
 

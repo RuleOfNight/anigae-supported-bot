@@ -99,6 +99,7 @@ class Side:
         self.next_cast = 0
         self.attacked = False
 
+        self.second_bar = self.zombie = False  # a World-Ender rises once as a zombie with a full second bar
         self.trick_floor = 0.0  # share of a starting stat that Trick Room cannot take; Breach enemies have one
         self.taken_mult = self.dealt_mult = self.heal_mult = 1.0
         self.crit, self.crit_mult, self.crit_heal = CRIT_CHANCE, CRIT_MULT, 0.0
@@ -236,7 +237,7 @@ class Battle:
         for self.round in range(1, MAX_ROUNDS + 1):
             order = [self.player, self.enemy]
             order.sort(key=lambda side: (side.frozen_since > 0, -side.stat["spd"]))
-            if self._turn(*order, first=True) or self._turn(*reversed(order), first=False):
+            if self._turn(*order, first=True) or self._turn(*reversed(order), first=False) or self._decay():
                 break
         else:
             self.round += 1
@@ -247,11 +248,49 @@ class Battle:
         return {
             "won": not self.enemy.alive,
             "rounds": min(self.round, MAX_ROUNDS),
-            "damage": self.enemy.start["hp"] - min(self.enemy.start["hp"], max(0, self.enemy.hp)),  # net of healing
+            "damage": self._damage_done(),
+            "bars": self._bars(),
             "player_hp": max(0, self.player.hp),
             "enemy_hp": max(0, self.enemy.hp),
             "log": self.log,
         }
+
+    def _damage_done(self) -> int:
+        """HP the enemy is missing at the end, so healing is taken off. Both bars count."""
+        foe, first = self.enemy, self.enemy.start["hp"]
+        if foe.zombie:
+            return first + foe.max_hp - max(0, foe.hp)
+        return first - min(first, max(0, foe.hp))
+
+    def _bars(self) -> tuple[float, float]:
+        """Emptied share of the first bar and of the zombie bar."""
+        if self.enemy.zombie:
+            return 1.0, 1 - max(0, self.enemy.hp) / self.enemy.max_hp
+        return self._damage_done() / self.enemy.start["hp"], 0.0
+
+    def _raise_zombie(self) -> None:
+        foe = self.enemy
+        if foe.alive or not foe.second_bar or not self.player.alive:
+            return
+        foe.second_bar, foe.zombie = False, True
+        foe.hp = foe.max_hp
+        foe.stat["atk"] += floor(foe.start["atk"] * 0.50)
+        cut = min(foe.stat["def"] - 1, floor(foe.start["def"] * 0.25))
+        foe.stat["def"] -= cut
+        foe.timed.append([1, "def", -cut])  # back at its next turn, as recorded
+        if self.narrator:
+            self.narrator.zombie(self, foe)
+
+    def _decay(self) -> bool:
+        """End of a round: a zombie loses 15% of its max HP. Returns whether that ended the battle."""
+        foe = self.enemy
+        if not foe.zombie:
+            return False
+        lost = floor(foe.max_hp * 0.15)
+        foe.hp = max(0, foe.hp - lost)
+        if self.narrator:
+            self.narrator.decay(self, lost)
+        return not foe.alive
 
     # -- used by talents ----------------------------------------------------
 
@@ -376,6 +415,7 @@ class Battle:
         me.smoke = max(0, me.smoke - 1)
         me.silence = max(0, me.silence - 1)
         self._suffer_statuses(me, foe)
+        self._raise_zombie()
         return not (me.alive and foe.alive)
 
     def _use_talents(self, me: Side, foe: Side) -> None:
@@ -467,18 +507,19 @@ def check_cards(player_cards: list[Card], enemy_card: Card) -> None:
 
 
 def simulate(player_cards: list[Card], enemy_card: Card, runs: int = 500, seed: int | None = None,
-             enemy_multiplier: float = 1.0, enemy_trick_floor: float = 0.0) -> dict:
-    """Fight `runs` battles and summarise them."""
+             enemy_multiplier: float = 1.0, prepare_enemy=lambda side: None) -> dict:
+    """Fight `runs` battles and summarise them. `prepare_enemy` gets the enemy's side before each one."""
     check_cards(player_cards, enemy_card)
     rng = random.Random(seed)
     results = []
     for _ in range(runs):
         enemy = Side("enemy", [enemy_card], False, enemy_multiplier)
-        enemy.trick_floor = enemy_trick_floor
+        prepare_enemy(enemy)
         results.append(Battle(Side("player", player_cards, True), enemy, rng).run())
     damages = sorted(result["damage"] for result in results)
     return {
         "average_damage": sum(damages) / runs,
+        "bars": [result["bars"] for result in results],
         "low": damages[runs // 10],
         "high": damages[min(runs - 1, runs * 9 // 10)],
         "win_rate": sum(result["won"] for result in results) / runs,
