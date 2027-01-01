@@ -250,6 +250,23 @@ def _normalized_emote_name(value):
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
 
+def talent_emotes() -> list[str]:
+    return list(_SKILL_EMOJI_MAP.values())
+
+
+def is_known_talent(name: str) -> bool:
+    wanted = _normalized_emote_name(name)
+    return any(_normalized_emote_name(known) == wanted for known in _SKILL_EMOJI_MAP)
+
+
+def register_talent(name: str, emote: str) -> bool:
+    """Add a talent learned at runtime (see v2/talent_learner.py). Entries written above win."""
+    if is_known_talent(name):
+        return False
+    _SKILL_EMOJI_MAP[name] = emote
+    return True
+
+
 async def skill_converter_from_emote(source_emote):
     """Map an AniGame talent emote to this bot's matching definitions emote."""
     source_name = _normalized_emote_name(source_emote)

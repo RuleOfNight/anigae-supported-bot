@@ -17,6 +17,7 @@ from Commands import changelog, help_def_v2, user_commands_on_message, user_comm
 from Commands.breach_chaos import BREACH_CHANNEL_ID, get_breach_chaos_role_id
 from Commands.v2.utils import get_all_component_text
 from Commands.v2.bounty_hunt import maybe_add_bounty_hunt_reaction
+from Commands.v2.talent_learner import load_learned_talents, maybe_learn_talent
 from Commands.admin_commands import AdminCommands
 from Commands.user_commands_prefix import UserCommandsPrefix
 from Commands.user_commands_prefix_v2 import UserCommandsPrefix_v2
@@ -125,6 +126,10 @@ async def on_ready():
     print(f"✅ Startup complete. Bot running on {len(bot.guilds)} server with {bot.shard_count} shards.")
     print("on_ready")
     await general.connect_to_db()
+    try:
+        await load_learned_talents()
+    except Exception as e:
+        print(f"[TALENT] Failed to load learned talents: {e}")
     runtime.db_ready = True
     await bot.add_cog(UserCommandsPrefix(bot))
     await bot.add_cog(UserCommandsPrefix_v2(bot))
@@ -268,6 +273,7 @@ async def on_message(message):
             if not message.embeds:
                 await _maybe_ping_breach_chaos(message, "", get_all_component_text(message))
         await maybe_add_bounty_hunt_reaction(message)
+        await maybe_learn_talent(message)
 
         if message.embeds:
             await _handle_embed(message)
