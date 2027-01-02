@@ -382,7 +382,7 @@ class BreachSimulator(commands.Cog):
         if effects:
             subtitle += "\n-# " + "  ·  ".join(effects)
         if luck:
-            subtitle += f"\n-# 🎯 RNG: {luck_text(luck)}"
+            subtitle += f"\n-# 🎯 {luck_text(luck)}"
         if is_herald and result["won"]:
             note = f"  ·  ⭐ +1 Herald stack{note}"
         view = BreachBattleView(interaction.user.id, "⚔️ Clan Breach", subtitle, team_name, enemy.name, frames, result,

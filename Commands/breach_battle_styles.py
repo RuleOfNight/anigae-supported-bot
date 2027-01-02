@@ -492,15 +492,15 @@ def _pin(canvas, sheet: Image.Image, x: float, y: float, turn: float) -> None:
 # --- choosing
 
 STYLES = {  # key saved in the database: name shown, how it is drawn
-    "panels": ("Khung nghiêng", draw_banner),
-    "blade": ("Vết chém", draw_blade_banner),
-    "ink": ("Tranh mực", draw_ink),
-    "glass": ("Kính vỡ", draw_glass),
-    "burn": ("Giấy cháy", draw_burn),
-    "rift": ("Vết nứt không gian", draw_rift),
-    "lake": ("Mặt hồ", draw_lake),
-    "stare": ("Đối mắt", draw_stare),
-    "board": ("Bảng điều tra", draw_board),
+    "panels": ("Panels", draw_banner),
+    "blade": ("Slash", draw_blade_banner),
+    "ink": ("Ink", draw_ink),
+    "glass": ("Broken Glass", draw_glass),
+    "burn": ("Burning Paper", draw_burn),
+    "rift": ("Rift", draw_rift),
+    "lake": ("Lake", draw_lake),
+    "stare": ("Face-off", draw_stare),
+    "board": ("Case Board", draw_board),
 }
 DEFAULT, ANY = "default", "any"
 RANDOM = {DEFAULT: ("panels", "blade"), ANY: tuple(STYLES)}  # settings that draw one of several styles

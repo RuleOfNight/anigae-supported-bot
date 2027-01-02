@@ -213,15 +213,15 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     async def test_scripted_luck_repeats_the_battle(self):
         self.settings[7] = {"luck": {"team_crit": [1], "boss_evade": [2], "team_evade": [1], "fixed": True}}
         first = await self.run_command("A3 Kanade, A4 Priscilla")
-        self.assertIn("🎯 RNG: 💥 Team mình crit R1  ·  💨 Team mình né R1  ·  🌀 Boss né R2  ·  🔒", first[0])
+        self.assertIn("🎯 💥 Team crit R1  ·  💨 Team dodge R1  ·  👻 Boss dodge R2  ·  🔒", first[0])
         self.assertTrue(any("Round 1 /" in text and "CRITICAL HIT" in text for text in first))
         self.assertEqual(await self.run_command("A3 Kanade, A4 Priscilla"), first)
         self.settings[7] = {"luck": {"fixed": False}}
         self.assertNotIn("🎯", (await self.run_command("A3 Kanade"))[0])
 
     def press(self, user=9):
-        return SimpleNamespace(user=SimpleNamespace(id=user, name="other"), followup=AsyncMock(), edit_original_response=AsyncMock(),
-                               response=SimpleNamespace(defer=AsyncMock(), send_modal=AsyncMock(), is_done=lambda: False))
+        return SimpleNamespace(user=SimpleNamespace(id=user, name="other", display_name="Other"), followup=AsyncMock(), edit_original_response=AsyncMock(),
+                               response=SimpleNamespace(defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock(), is_done=lambda: False))
 
     async def open_menu(self):
         press = self.press()
@@ -276,29 +276,46 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         view, files = await self.open_menu()  # opened again later
         self.assertEqual((len(files), self.chosen(view)), (1, [["impossible"], ["auto"], ["burn"]]))
 
+    async def test_others_can_see_but_not_change_the_menu(self):
+        press, cog = self.press(), breach_simulator.BreachSimulator()
+        await cog.breach_settings.callback(cog, press)
+        press.response.defer.assert_awaited_once_with(ephemeral=False, thinking=True)
+        sent = press.followup.send.call_args.kwargs
+        view = sent["view"]
+        self.assertFalse(sent["ephemeral"])
+        self.assertIn("Other", next(item.content for item in view.walk_children() if isinstance(item, discord.ui.TextDisplay)))
+        stranger = self.press(user=10)
+        self.assertFalse(await view.interaction_check(stranger))
+        self.assertTrue(stranger.response.send_message.call_args.kwargs["ephemeral"])
+        owner = self.press()
+        self.assertTrue(await view.interaction_check(owner))
+        await view.on_timeout()
+        owner.edit_original_response.assert_awaited_once_with(view=view)
+        self.assertTrue(all(select.disabled for select in self.selects(view)))
+
     async def test_luck_menu(self):
         view, _ = await self.open_menu()
-        await self.click(view, "RNG theo round")
+        await self.click(view, "RNG: Off")
         await self.pick(view, 0, "10", "2", "1")
         await self.pick(view, 1, "2")
         await self.pick(view, 3, "1")  # the boss evades in round 1, so the team cannot crit there
         luck = {"team_crit": [2, 10], "team_evade": [2], "boss_crit": [], "boss_evade": [1], "fixed": False}
         self.assertEqual(self.settings[9]["luck"], luck)
         self.assertEqual(self.chosen(view), [["2", "10"], ["2"], [], ["1"]])
-        await self.click(view, "Còn lại: Ngẫu nhiên")
+        await self.click(view, "Other rounds: Random")
         self.assertTrue(self.settings[9]["luck"]["fixed"])
         await self.pick(view, 0)  # nothing selected any more
         self.assertEqual(self.settings[9]["luck"]["team_crit"], [])
         await self.pick(view, 0, *map(str, range(1, 20)))
         self.assertIn("R1-19", breach_settings.luck_text(self.settings[9]["luck"]))
-        await self.click(view, "Xóa hết RNG")
+        await self.click(view, "Reset")
         self.assertFalse(breach_settings.has_luck(self.settings[9]["luck"]))
-        await self.click(view, "Trận đấu")
+        await self.click(view, "Back")
         self.assertEqual(len(self.selects(view)), 3)
 
     async def test_boss_setting(self):
         view, _ = await self.open_menu()
-        modal = (await self.click(view, "Đổi boss")).response.send_modal.call_args.args[0]
+        modal = (await self.click(view, "Set boss")).response.send_modal.call_args.args[0]
         modal.to_dict()
 
         async def enter(text):
@@ -307,7 +324,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             self.check_menu(view)
             return self.settings.get(9, {}).get("boss")
         self.assertIsNone(await enter("Nobody"))
-        self.assertIn("Không tìm thấy boss", view.status)
+        self.assertIn("not found", view.status)
         self.assertEqual(await enter(" vladilena "), "Vladilena Milize")
         self.assertEqual(await enter("damnation"), "Herald Of Damnation")
         self.assertEqual(await enter("Nobody"), "Herald Of Damnation")  # a typo keeps the old one

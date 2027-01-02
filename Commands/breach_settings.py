@@ -1,5 +1,6 @@
 """The /breach_sim settings of each player: saved boss, difficulty and phase, banner style and scripted luck."""
 import io
+from urllib.parse import quote
 
 import discord
 from discord import ui
@@ -7,6 +8,7 @@ from discord import ui
 from breach_sim import breach, engine
 from Commands.breach_battle_image import download_pictures
 from Commands.breach_battle_styles import ANY, DEFAULT, RANDOM, STYLES, build_banner
+from Commands.v2.utils import normalize_picture_url
 from db_methods import cards, players
 
 ACCENT = 0x71368A
@@ -15,11 +17,13 @@ PHASES = ["Docile", "Chaos", "Gambit", "Enraged", "Collapse"]
 HERALDS = {doc["card_name"]: key for key, doc in breach.HERALDS.items()}
 AUTO = "auto"
 DEFAULT_DIFFICULTY = "medium"
-LUCK = {  # key saved in the database: how it reads, and the event it rules out, both being about the same attack
-    "team_crit": ("💥 Team mình crit", "boss_evade"),
-    "team_evade": ("💨 Team mình né", "boss_crit"),
-    "boss_crit": ("💢 Boss crit", "team_evade"),
-    "boss_evade": ("🌀 Boss né", "team_crit"),
+DIFFICULTY_EMOJIS = {"easy": "🟢", "medium": "🟡", "hard": "🟠", "impossible": "🔴"}
+PHASE_EMOJIS = {"Docile": "💤", "Chaos": "🌀", "Gambit": "🃏", "Enraged": "🔥", "Collapse": "💔"}
+LUCK = {  # key saved in the database: name, emoji, and the event it rules out, both being about the same attack
+    "team_crit": ("Team crit", "💥", "boss_evade"),
+    "team_evade": ("Team dodge", "💨", "boss_crit"),
+    "boss_crit": ("Boss crit", "💢", "team_evade"),
+    "boss_evade": ("Boss dodge", "👻", "team_crit"),
 }
 
 PREVIEW = "breach_preview.jpg"
@@ -28,10 +32,8 @@ PREVIEW_SLOTS = [{"name": name, "element": element, "talent": talent, "label": l
     ("Accelerator", "Dark", "Reflector", "UR A5 H"), ("Abel Walker", "Fire", "Life Sap", "UR A4"),
     ("9S", "Electric", "Omniscient Hack", "UR A4 F2"), ("Alucard", "Dark", "Undying Will", "SR A4 H"),
     ("2B", "Neutral", "Final Verdict", "WORLD-ENDER"))]
-BANNER_OPTIONS = [
-    (DEFAULT, "Mặc định", "Ngẫu nhiên giữa " + " và ".join(STYLES[key][0] for key in RANDOM[DEFAULT])),
-    (ANY, "Ngẫu nhiên tất cả", f"Mỗi trận một trong {len(STYLES)} kiểu"),
-    *((key, label, None) for key, (label, _) in STYLES.items())]
+BANNER_NAMES = {DEFAULT: " or ".join(STYLES[key][0] for key in RANDOM[DEFAULT]), ANY: "Any style",
+                **{key: label for key, (label, _) in STYLES.items()}}
 _previews: dict[str, bytes] = {}
 
 
@@ -42,7 +44,7 @@ def clean_settings(saved: dict) -> dict:
         "boss": saved.get("boss") or None,
         "difficulty": saved.get("difficulty") if saved.get("difficulty") in breach.DIFFICULTY else DEFAULT_DIFFICULTY,
         "phase": saved.get("phase") if saved.get("phase") in PHASES else None,
-        "banner": saved.get("banner") if saved.get("banner") in {key for key, *_ in BANNER_OPTIONS} else DEFAULT,
+        "banner": saved.get("banner") if saved.get("banner") in BANNER_NAMES else DEFAULT,
         "luck": {key: sorted({number for number in luck.get(key) or [] if number in range(1, engine.MAX_ROUNDS + 1)})
                  for key in LUCK} | {"fixed": bool(luck.get("fixed"))},
     }
@@ -68,8 +70,8 @@ def rounds_text(rounds: list[int]) -> str:
 
 
 def luck_text(luck: dict) -> str:
-    parts = [f"{label} {rounds_text(luck[key])}" for key, (label, _) in LUCK.items() if luck[key]]
-    return "  ·  ".join([*parts, "🔒 còn lại không crit, không né" if luck["fixed"] else "🎲 còn lại ngẫu nhiên"])
+    parts = [f"{emoji} {label} {rounds_text(luck[key])}" for key, (label, emoji, _) in LUCK.items() if luck[key]]
+    return "  ·  ".join([*parts, "🔒 No other RNG"] if luck["fixed"] else parts)
 
 
 async def find_boss(text: str) -> str | None:
@@ -80,6 +82,12 @@ async def find_boss(text: str) -> str | None:
         return heralds[0]
     doc = await cards.find_card_for_simulation(text)
     return doc["card_name"] if doc else None
+
+
+async def boss_picture(name: str) -> str:
+    doc = None if name in HERALDS else await cards.find_card_for_simulation(name)
+    url = normalize_picture_url((doc or {}).get("card_picture") or "")
+    return url if url.startswith("http") else CARD_ART.format(quote(name.replace(" ", "_")))
 
 
 async def banner_preview(setting: str) -> discord.File | None:
@@ -96,9 +104,10 @@ async def banner_preview(setting: str) -> discord.File | None:
 
 
 def _select(options: list[tuple], chosen, callback, **limits) -> ui.ActionRow:
-    """`options` are (value, label, description); `chosen` holds the values already picked."""
-    select = ui.Select(options=[discord.SelectOption(label=label, value=value, description=description, default=value in chosen)
-                                for value, label, description in options], **limits)
+    """`options` are (value, label, emoji, description); `chosen` holds the values already picked."""
+    select = ui.Select(options=[
+        discord.SelectOption(value=value, label=label, emoji=emoji, description=description, default=value in chosen)
+        for value, label, emoji, description in options], **limits)
 
     async def picked(interaction: discord.Interaction) -> None:
         await callback(interaction, select.values)
@@ -106,29 +115,43 @@ def _select(options: list[tuple], chosen, callback, **limits) -> ui.ActionRow:
     return ui.ActionRow(select)
 
 
-def _button(callback, **options) -> ui.Button:
-    button = ui.Button(**options)
+def _button(callback, label: str, emoji: str, style=discord.ButtonStyle.secondary, **options) -> ui.Button:
+    button = ui.Button(label=label, emoji=emoji, style=style, **options)
     button.callback = callback
     return button
 
 
 class SettingsView(ui.LayoutView):
-    """Private menu of one player, in two pages. Every choice is saved at once."""
+    """Menu of one player, in two pages. Others may look, only the owner can change it. Every choice is saved at once.
 
-    def __init__(self, settings: dict):
+    Options carry the name of their setting ("Phase: Chaos"), so the menus need no headings.
+    """
+
+    def __init__(self, owner, settings: dict):
         super().__init__(timeout=600)
-        self.settings, self.page, self.status = settings, "battle", ""
+        self.owner, self.settings, self.page, self.status = owner, settings, "battle", ""
+        self.latest: discord.Interaction | None = None  # its token can still edit the message when the menu times out
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id == self.owner.id:
+            self.latest = interaction
+            return True
+        await interaction.response.send_message("Not your menu. Use `/breach_settings` for yours.", ephemeral=True)
+        return False
+
+    async def on_timeout(self) -> None:
+        for item in self.walk_children():
+            if isinstance(item, (ui.Button, ui.Select)):
+                item.disabled = True
+        try:
+            await self.latest.edit_original_response(view=self)
+        except discord.HTTPException:  # deleted meanwhile
+            pass
 
     async def draw(self) -> list[discord.File]:
         """Rebuild the page and return the files it shows."""
         self.clear_items()
-        status = self.status or "Chỉ áp dụng cho các trận do bạn gọi. Chọn là lưu ngay."
-        container = ui.Container(ui.TextDisplay(f"## ⚙️ Cài đặt Breach Sim\n-# {status}"), accent_colour=ACCENT)
-        container.add_item(ui.ActionRow(*(
-            _button(self._open(page), label=label, emoji=emoji, disabled=page == self.page,
-                    style=discord.ButtonStyle.primary if page == self.page else discord.ButtonStyle.secondary)
-            for page, label, emoji in (("battle", "Trận đấu", "⚔️"), ("luck", "RNG theo round", "🎲")))))
-        container.add_item(ui.Separator())
+        container = ui.Container(accent_colour=ACCENT)
         files = []
         if self.page == "luck":
             self._draw_luck(container)
@@ -137,45 +160,54 @@ class SettingsView(ui.LayoutView):
         self.add_item(container)
         return files
 
+    def _header(self, title: str) -> str:
+        owner = discord.utils.escape_markdown(self.owner.display_name)
+        return f"-# BREACH SIM  ·  {owner}\n## {title}" + (f"\n-# {self.status}" if self.status else "")
+
     async def _draw_battle(self, container: ui.Container) -> list[discord.File]:
-        settings = self.settings
-        boss = f"**{discord.utils.escape_markdown(settings['boss'])}**" if settings["boss"] else "Chưa đặt"
-        container.add_item(ui.Section(ui.TextDisplay(f"### Boss\n{boss}"), accessory=_button(
-            self._ask_boss, label="Đổi boss", emoji="✏️", style=discord.ButtonStyle.secondary)))
-        container.add_item(ui.TextDisplay("### Độ khó"))
+        settings, boss = self.settings, self.settings["boss"]
+        title = self._header(discord.utils.escape_markdown(boss) if boss else "No boss yet")
+        container.add_item(ui.Section(ui.TextDisplay(title), accessory=ui.Thumbnail(await boss_picture(boss)))
+                           if boss else ui.TextDisplay(title))
         container.add_item(_select(
-            [(key, key.capitalize(), f"Stat boss x{stats:.2f} · Credit x{credit:.2f}")
+            [(key, f"Difficulty: {key.capitalize()}", DIFFICULTY_EMOJIS[key], f"Stats x{stats:.2f} · Credit x{credit:.2f}")
              for key, (stats, credit) in breach.DIFFICULTY.items()],
             [settings["difficulty"]], lambda interaction, values: self._save(interaction, difficulty=values[0])))
-        container.add_item(ui.TextDisplay("### Phase"))
         container.add_item(_select(
-            [(AUTO, "Tự động", "Phase Caeser đọc được từ .br lần cuối, chưa có thì Chaos"), *((name, name, None) for name in PHASES)],
+            [(AUTO, "Phase: Auto", "🔄", "Last seen in .br"), *((name, f"Phase: {name}", PHASE_EMOJIS[name], None) for name in PHASES)],
             [settings["phase"] or AUTO],
             lambda interaction, values: self._save(interaction, phase=None if values[0] == AUTO else values[0])))
-        container.add_item(ui.TextDisplay("### Kiểu ảnh ghép trận"))
+        container.add_item(ui.Separator())
         preview = await banner_preview(settings["banner"])
         if preview:
             container.add_item(ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{PREVIEW}")))
-        container.add_item(_select(BANNER_OPTIONS, [settings["banner"]],
-                                   lambda interaction, values: self._save(interaction, banner=values[0])))
+        container.add_item(_select(
+            [(key, f"Banner: {label}", "🎲" if key in RANDOM else "🖼️", None) for key, label in BANNER_NAMES.items()],
+            [settings["banner"]], lambda interaction, values: self._save(interaction, banner=values[0])))
+        container.add_item(ui.Separator())
+        luck = has_luck(settings["luck"])
+        container.add_item(ui.ActionRow(
+            _button(self._ask_boss, "Change boss" if boss else "Set boss", "👑", discord.ButtonStyle.primary),
+            _button(self._open("luck"), "RNG: On" if luck else "RNG: Off", "🎯",
+                    discord.ButtonStyle.success if luck else discord.ButtonStyle.secondary)))
         return [preview] if preview else []
 
     def _draw_luck(self, container: ui.Container) -> None:
         luck = self.settings["luck"]
-        now = luck_text(luck) if has_luck(luck) else "Mọi round đều ngẫu nhiên như game."
-        container.add_item(ui.TextDisplay(f"### Crit và né theo round\n{now}"))
-        rounds = [(str(number), f"Round {number}", None) for number in range(1, engine.MAX_ROUNDS + 1)]
-        for key, (label, _) in LUCK.items():
-            container.add_item(_select(rounds, [str(number) for number in luck[key]], self._set_rounds(key),
-                                       placeholder=f"{label} ở round...", min_values=0, max_values=len(rounds)))
-        container.add_item(ui.TextDisplay(
-            "-# Đòn đã né thì không crit được, nên chọn cái này sẽ bỏ cái kia ở cùng round.\n"
-            "-# 🔒 Cố định: round không chọn thì không ai crit hay né, các may rủi khác của talent cũng giữ nguyên mỗi lần chạy."))
+        container.add_item(ui.TextDisplay(self._header("RNG")))
+        for side in ("team", "boss"):
+            container.add_item(ui.Separator())
+            for key, (label, emoji, _) in LUCK.items():
+                if key.startswith(side):
+                    rounds = [(str(number), f"{label} R{number}", emoji, None) for number in range(1, engine.MAX_ROUNDS + 1)]
+                    container.add_item(_select(rounds, [str(number) for number in luck[key]], self._set_rounds(key),
+                                               placeholder=f"{emoji} {label}: pick rounds", min_values=0, max_values=len(rounds)))
+        container.add_item(ui.Separator())
         container.add_item(ui.ActionRow(
-            _button(self._toggle_fixed, label="Còn lại: Cố định" if luck["fixed"] else "Còn lại: Ngẫu nhiên",
-                    emoji="🔒" if luck["fixed"] else "🎲", style=discord.ButtonStyle.secondary),
-            _button(self._clear_luck, label="Xóa hết RNG", emoji="🗑️", style=discord.ButtonStyle.danger,
-                    disabled=not has_luck(luck))))
+            _button(self._open("battle"), "Back", "◀️"),
+            _button(self._toggle_fixed, "Other rounds: No RNG" if luck["fixed"] else "Other rounds: Random",
+                    "🔒" if luck["fixed"] else "🎲", discord.ButtonStyle.success if luck["fixed"] else discord.ButtonStyle.secondary),
+            _button(self._clear_luck, "Reset", "🗑️", discord.ButtonStyle.danger, disabled=not has_luck(luck))))
 
     async def _refresh(self, interaction: discord.Interaction) -> None:
         files = await self.draw()
@@ -186,7 +218,7 @@ class SettingsView(ui.LayoutView):
             await interaction.response.defer()
         await players.set_breach_settings(interaction.user.id, interaction.user.name, changes)
         self.settings.update(changes)
-        self.status = "✅ Đã lưu, áp dụng từ trận sau bạn gọi."
+        self.status = ""  # only errors are worth a line
         await self._refresh(interaction)
 
     def _open(self, page: str):
@@ -198,7 +230,7 @@ class SettingsView(ui.LayoutView):
 
     def _set_rounds(self, key: str):
         async def chosen(interaction: discord.Interaction, values: list[str]) -> None:
-            rounds, other = sorted(map(int, values)), LUCK[key][1]
+            rounds, other = sorted(map(int, values)), LUCK[key][2]
             left = [number for number in self.settings["luck"][other] if number not in rounds]
             await self._save(interaction, luck={**self.settings["luck"], key: rounds, other: left})
         return chosen
@@ -217,29 +249,30 @@ class SettingsView(ui.LayoutView):
         await interaction.response.defer()
         name = await find_boss(text) if text.strip() else None
         if text.strip() and name is None:
-            self.status = f"❌ Không tìm thấy boss `{text.strip().replace('`', '')}`."
+            self.status = f"❌ `{text.strip().replace('`', '')}` not found"
             await self._refresh(interaction)
             return
         await self._save(interaction, boss=name)
 
 
-class BossModal(ui.Modal, title="Boss mặc định"):
+class BossModal(ui.Modal, title="Boss"):
     def __init__(self, menu: SettingsView):
         super().__init__()
         self.menu = menu
-        self.field = ui.TextInput(default=menu.settings["boss"], required=False, max_length=100)
-        self.add_item(ui.Label(text="Tên World-Ender hoặc Herald", component=self.field,
-                               description="Gõ một phần tên cũng được. Để trống để bỏ boss đã lưu."))
+        self.field = ui.TextInput(default=menu.settings["boss"], required=False, max_length=100,
+                                  placeholder="Part of the name is enough")
+        self.add_item(ui.Label(text="World-Ender or Herald", component=self.field))
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await self.menu.set_boss(interaction, self.field.value)
 
 
-async def open_settings(interaction: discord.Interaction) -> None:
-    await interaction.response.defer(ephemeral=True, thinking=True)
-    view = SettingsView(await load_settings(interaction.user.id))
+async def open_settings(interaction: discord.Interaction, private: bool = False) -> None:
+    await interaction.response.defer(ephemeral=private, thinking=True)
+    view = SettingsView(interaction.user, await load_settings(interaction.user.id))
+    view.latest = interaction
     files = await view.draw()
-    await interaction.followup.send(view=view, files=files, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+    await interaction.followup.send(view=view, files=files, ephemeral=private, allowed_mentions=discord.AllowedMentions.none())
 
 
 class SettingsButton(ui.Button):
@@ -249,4 +282,4 @@ class SettingsButton(ui.Button):
         super().__init__(emoji="⚙️", style=discord.ButtonStyle.secondary, custom_id="breach_banner_setting")
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        await open_settings(interaction)
+        await open_settings(interaction, private=True)  # no extra message under someone's battle
