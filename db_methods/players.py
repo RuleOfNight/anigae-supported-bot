@@ -380,7 +380,7 @@ async def decrement_all_premium_days():
 
 
 async def get_breach_settings(discord_id) -> dict:
-    """What a player saved for /breach_sim: boss, difficulty, phase, luck and banner, as far as chosen."""
+    """What a player saved for /breach_sim: boss, difficulty, phase, luck, image and banner, as far as chosen."""
     player = await get_players_collection().find_one({"discord_id": discord_id}, {"breach_sim": 1, "breach_banner": 1}) or {}
     return {**(player.get("breach_sim") or {}), "banner": player.get("breach_banner")}
 

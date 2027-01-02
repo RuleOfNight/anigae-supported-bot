@@ -2,7 +2,6 @@ import asyncio
 import math
 import re
 from dataclasses import replace
-from urllib.parse import quote
 
 import discord
 from discord import app_commands, ui
@@ -14,9 +13,8 @@ from Commands import definitions
 from Commands.breach_battle_image import download_pictures
 from Commands.breach_battle_styles import build_banner
 from Commands.breach_settings import (
-    ACCENT, CARD_ART, HERALDS, PHASES, SettingsButton, has_luck, load_settings, luck_text, open_settings,
+    ACCENT, HERALDS, PHASES, SettingsButton, banner_slot, has_luck, load_settings, luck_text, open_settings,
 )
-from Commands.v2.utils import normalize_picture_url
 from db_methods import cards, guilds
 
 WON, LOST = 0x2ECC71, 0xE74C3C
@@ -40,13 +38,6 @@ def pick_phase(chosen: str | None, saved: str | None, gambit: str | None = None)
         return chosen
     saved = (saved or "").casefold()
     return next((phase for phase in PHASES if phase.casefold() == saved), DEFAULT_PHASE)
-
-
-def banner_slot(card, doc: dict | None, label: str) -> dict:
-    url = normalize_picture_url((doc or {}).get("card_picture") or "")
-    urls = [url] if url.startswith("http") else []
-    urls.append(CARD_ART.format(quote(card.name.replace(" ", "_"))))
-    return {"name": card.name, "element": card.element, "talent": card.talent, "label": label, "urls": urls}
 
 
 def card_label(spec: dict) -> str:
@@ -149,7 +140,7 @@ class BreachBattleView(ui.LayoutView):
         self.team_name, self.enemy_name = team_name, enemy_name
         self.frames, self.result, self.note, self.element_emojis = frames, result, note, element_emojis
         self.tag = tag
-        self.banner = f"attachment://{BANNER}"
+        self.banner: str | None = f"attachment://{BANNER}"  # None shows no picture
         self.skipped = asyncio.Event()
         self.show(0)
 
@@ -166,7 +157,8 @@ class BreachBattleView(ui.LayoutView):
         self.clear_items()
         container = ui.Container(accent_colour=colour)
         container.add_item(ui.TextDisplay(title))
-        container.add_item(ui.MediaGallery(discord.MediaGalleryItem(self.banner)))
+        if self.banner:
+            container.add_item(ui.MediaGallery(discord.MediaGalleryItem(self.banner)))
         for text in sides:
             container.add_item(ui.TextDisplay(text))
         container.add_item(ui.Separator())
@@ -215,7 +207,7 @@ class BreachBattleView(ui.LayoutView):
         self.skipped.set()
 
     async def play(self, message: discord.Message) -> None:
-        self.banner = uploaded_banner(message) or self.banner
+        self.banner = self.banner and (uploaded_banner(message) or self.banner)
         for step in range(1, len(self.frames)):
             try:
                 await asyncio.wait_for(self.skipped.wait(), FRAME_SECONDS)
@@ -290,7 +282,7 @@ def uploaded_banner(message: discord.Message) -> str | None:
 
 
 class BreachSimulator(commands.Cog):
-    @app_commands.command(name="breach_settings", description="Your /breach_sim settings: boss, difficulty, phase, banner and RNG by round.")
+    @app_commands.command(name="breach_settings", description="Your /breach_sim settings: boss, difficulty, phase, picture and RNG by round.")
     async def breach_settings(self, interaction: discord.Interaction):
         await open_settings(interaction)
 
@@ -345,9 +337,14 @@ class BreachSimulator(commands.Cog):
             return
         mentions = discord.AllowedMentions.none()
         message = await interaction.followup.send(view=loading_view(), allowed_mentions=mentions, wait=True)
-        pictures = await download_pictures([slot["urls"] for slot in slots])
-        banner = discord.File(await build_banner(slots, pictures, settings["banner"]), filename=BANNER)
-        message = await message.edit(view=view, attachments=[banner], allowed_mentions=mentions)
+        files = []
+        if settings["image"]:
+            pictures = await download_pictures([slot["urls"] for slot in slots])
+            files.append(discord.File(await build_banner(slots, pictures, settings["banner"]), filename=BANNER))
+        else:
+            view.banner = None
+            view.show(0)
+        message = await message.edit(view=view, attachments=files, allowed_mentions=mentions)
         await view.play(message)
 
     async def _fight(self, interaction, boss, team, difficulty, phase, element, clan_bonus, *, gambit, curse,

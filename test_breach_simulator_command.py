@@ -72,7 +72,8 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             patch.object(breach_settings, "download_pictures", self.download),
             patch.object(players, "get_breach_settings", AsyncMock(side_effect=lambda user: dict(self.settings.get(user, {})))),
             patch.object(players, "set_breach_settings", choose),
-            patch.dict(breach_settings._previews, clear=True),
+            patch.dict(breach_settings._pictures, clear=True),
+            patch.dict(breach_settings._banners, clear=True),
         ):
             target.start()
             self.addCleanup(target.stop)
@@ -261,20 +262,54 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         ids = [item.custom_id for item in self.last_view.walk_children() if isinstance(item, discord.ui.Button)]
         self.assertEqual(ids, ["breach_banner_setting"])  # still there when the battle is over
         view, files = await self.open_menu()
-        self.assertEqual((files, self.chosen(view)), ([], [["medium"], ["auto"], ["default"]]))
+        self.assertEqual((len(files), self.chosen(view)), (1, [["medium"], ["auto"], ["default"]]))
         await self.pick(view, 0, "impossible")
         await self.pick(view, 1, "Chaos")
         edited = await self.pick(view, 2, "burn")
         self.assertEqual(self.settings, {9: {"difficulty": "impossible", "phase": "Chaos", "banner": "burn"}})
         self.assertEqual(self.chosen(view), [["impossible"], ["Chaos"], ["burn"]])
-        self.assertEqual(Image.open(edited["attachments"][0].fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
+        self.assertEqual(Image.open(edited["attachments"][0].fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT + 240))
         downloads = len(self.downloads)
-        await breach_settings.banner_preview("burn")
+        await breach_settings.sample_banner("burn", None)
         self.assertEqual(len(self.downloads), downloads)  # drawn once
         await self.pick(view, 1, "auto")
         self.assertIsNone(self.settings[9]["phase"])
         view, files = await self.open_menu()  # opened again later
         self.assertEqual((len(files), self.chosen(view)), (1, [["impossible"], ["auto"], ["burn"]]))
+
+    async def test_image_can_be_turned_off(self):
+        view, _ = await self.open_menu()
+        press = await self.click(view, "Image: On")
+        self.assertEqual(press.edit_original_response.call_args.kwargs["attachments"], [])
+        self.assertEqual((self.settings[9], len(self.selects(view))), ({"image": False}, 2))  # no style to choose
+        press = await self.click(view, "RNG: Off")
+        self.assertEqual(press.edit_original_response.call_args.kwargs["attachments"], [])
+        self.settings[7], self.downloads = {"image": False}, []
+        await self.run_command("A3 Kanade")
+        self.assertEqual((self.downloads, self.message.edit.call_args_list[0].kwargs["attachments"]), ([], []))
+        self.assertFalse([item for item in self.last_view.walk_children() if isinstance(item, discord.ui.MediaGallery)])
+        await self.click(view, "Back")
+        press = await self.click(view, "Image: Off")
+        self.assertEqual(len(press.edit_original_response.call_args.kwargs["attachments"]), 1)
+
+    async def test_sample_banner(self):
+        sample = doc("Yamato", "Water", (80, 80, 80, 80), "Foul Play")
+        with patch.object(breach_settings, "build_banner", AsyncMock(return_value=io.BytesIO(PICTURE))) as build, \
+                patch(f"{__name__}.CARDS", [*CARDS, sample]):
+            await breach_settings.sample_banner("any", "Vladilena Milize")
+            await breach_settings.sample_banner("any", "Herald Of Damnation")
+        team, pictures, style = build.call_args_list[0].args
+        self.assertEqual([(slot["name"], slot["talent"]) for slot in team], [
+            ("Yuzuru Nishimiya", "Protector"), ("Shizuku Murasaki", "Devour"), ("Seras Victoria", "Blood Surge"),
+            ("Yamato", "Foul Play"), ("Vladilena Milize", "Rising Resolve")])
+        self.assertEqual((team[3]["element"], len(pictures), style), ("Water", 5, "panels"))
+        self.assertEqual(build.call_args.args[0][-1]["label"], "HERALD")
+        self.assertEqual([len(sources) for sources in self.downloads], [5, 1])  # the team is kept
+
+    async def test_every_style_can_be_drawn_without_a_boss(self):
+        for style in breach_settings.BANNER_NAMES:
+            with self.subTest(style=style):
+                self.assertTrue(await breach_settings.sample_banner(style, None))
 
     async def test_others_can_see_but_not_change_the_menu(self):
         press, cog = self.press(), breach_simulator.BreachSimulator()

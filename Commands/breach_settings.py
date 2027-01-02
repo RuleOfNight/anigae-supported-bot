@@ -1,4 +1,5 @@
-"""The /breach_sim settings of each player: saved boss, difficulty and phase, banner style and scripted luck."""
+"""The /breach_sim settings of each player: saved boss, difficulty and phase, picture and scripted luck."""
+import asyncio
 import io
 from urllib.parse import quote
 
@@ -8,6 +9,7 @@ from discord import ui
 from breach_sim import breach, engine
 from Commands.breach_battle_image import download_pictures
 from Commands.breach_battle_styles import ANY, DEFAULT, RANDOM, STYLES, build_banner
+from Commands.breach_settings_image import draw_board
 from Commands.v2.utils import normalize_picture_url
 from db_methods import cards, players
 
@@ -26,15 +28,17 @@ LUCK = {  # key saved in the database: name, emoji, and the event it rules out, 
     "boss_evade": ("Boss dodge", "👻", "team_crit"),
 }
 
-PREVIEW = "breach_preview.jpg"
-PREVIEW_SLOTS = [{"name": name, "element": element, "talent": talent, "label": label,
-                  "urls": [CARD_ART.format(name.replace(" ", "_"))]} for name, element, talent, label in (
-    ("Accelerator", "Dark", "Reflector", "UR A5 H"), ("Abel Walker", "Fire", "Life Sap", "UR A4"),
-    ("9S", "Electric", "Omniscient Hack", "UR A4 F2"), ("Alucard", "Dark", "Undying Will", "SR A4 H"),
-    ("2B", "Neutral", "Final Verdict", "WORLD-ENDER"))]
+PREVIEW = "breach_settings.jpg"
+SAMPLE_TEAM = [{"name": name, "element": "Neutral", "talent": talent, "label": label,
+                "urls": [CARD_ART.format(name.replace(" ", "_"))]} for name, talent, label in (
+    ("Yuzuru Nishimiya", "Protector", "UR A4"), ("Shizuku Murasaki", "Devour", "UR A4"),
+    ("Seras Victoria", "Blood Surge", "UR A4"), ("Yamato", "Foul Play", "UR A4"))]
+NO_BOSS = {"name": "No boss yet", "element": "Null", "talent": "", "label": "", "urls": []}
 BANNER_NAMES = {DEFAULT: " or ".join(STYLES[key][0] for key in RANDOM[DEFAULT]), ANY: "Any style",
                 **{key: label for key, (label, _) in STYLES.items()}}
-_previews: dict[str, bytes] = {}
+_pictures: dict[str, bytes] = {}  # card pictures, by name
+_banners: dict[tuple, bytes] = {}  # sample banners, by style and boss
+MAX_PICTURES, MAX_BANNERS = 12, 60
 
 
 def clean_settings(saved: dict) -> dict:
@@ -45,6 +49,7 @@ def clean_settings(saved: dict) -> dict:
         "difficulty": saved.get("difficulty") if saved.get("difficulty") in breach.DIFFICULTY else DEFAULT_DIFFICULTY,
         "phase": saved.get("phase") if saved.get("phase") in PHASES else None,
         "banner": saved.get("banner") if saved.get("banner") in BANNER_NAMES else DEFAULT,
+        "image": saved.get("image") is not False,
         "luck": {key: sorted({number for number in luck.get(key) or [] if number in range(1, engine.MAX_ROUNDS + 1)})
                  for key in LUCK} | {"fixed": bool(luck.get("fixed"))},
     }
@@ -84,23 +89,51 @@ async def find_boss(text: str) -> str | None:
     return doc["card_name"] if doc else None
 
 
-async def boss_picture(name: str) -> str:
-    doc = None if name in HERALDS else await cards.find_card_for_simulation(name)
+def banner_slot(card, doc: dict | None, label: str) -> dict:
     url = normalize_picture_url((doc or {}).get("card_picture") or "")
-    return url if url.startswith("http") else CARD_ART.format(quote(name.replace(" ", "_")))
+    urls = [url] if url.startswith("http") else []
+    urls.append(CARD_ART.format(quote(card.name.replace(" ", "_"))))
+    return {"name": card.name, "element": card.element, "talent": card.talent, "label": label, "urls": urls}
 
 
-async def banner_preview(setting: str) -> discord.File | None:
-    """Sample banner of one style; random settings have none. Each is drawn once, then kept in memory."""
-    if setting not in STYLES:
-        return None
-    if setting not in _previews:
-        pictures = await download_pictures([slot["urls"] for slot in PREVIEW_SLOTS])
-        picture = (await build_banner(PREVIEW_SLOTS, pictures, setting)).getvalue()
-        if not all(pictures):  # try the missing ones again next time
-            return discord.File(io.BytesIO(picture), filename=PREVIEW)
-        _previews[setting] = picture
-    return discord.File(io.BytesIO(_previews[setting]), filename=PREVIEW)
+async def boss_slot(name: str | None) -> dict:
+    if name in HERALDS:
+        return banner_slot(breach.herald(HERALDS[name]), None, "HERALD")
+    doc = await cards.find_card_for_simulation(name) if name else None
+    return banner_slot(breach.boss(doc), doc, "WORLD-ENDER") if doc else NO_BOSS
+
+
+async def sample_team() -> list[dict]:
+    """The sample cards with the element they have in the database."""
+    docs = await asyncio.gather(*(cards.find_card_for_simulation(slot["name"]) for slot in SAMPLE_TEAM))
+    return [{**slot, "element": doc["card_element"]} if doc and doc["card_name"] == slot["name"] else slot
+            for slot, doc in zip(SAMPLE_TEAM, docs)]
+
+
+def _remember(memory: dict, key, value, limit: int) -> None:
+    memory[key] = value
+    while len(memory) > limit:
+        del memory[next(iter(memory))]
+
+
+async def sample_banner(setting: str, boss: str | None) -> bytes:
+    """The sample team against the saved boss. A random setting shows the first of its styles."""
+    style = setting if setting in STYLES else RANDOM[setting][0]
+    enemy = await boss_slot(boss)
+    key = style, enemy["name"]
+    if key in _banners:
+        return _banners[key]
+    slots = [*await sample_team(), enemy]
+    new = [slot for slot in slots if slot["urls"] and slot["name"] not in _pictures]
+    found = {slot["name"]: picture for slot, picture in zip(new, await download_pictures([slot["urls"] for slot in new]))} if new else {}
+    pictures = [found.get(slot["name"]) or _pictures.get(slot["name"]) for slot in slots]
+    banner = (await build_banner(slots, pictures, style)).getvalue()
+    for name, picture in found.items():
+        if picture:
+            _remember(_pictures, name, picture, MAX_PICTURES)
+    if all(found.values()):  # else try the missing ones again next time
+        _remember(_banners, key, banner, MAX_BANNERS)
+    return banner
 
 
 def _select(options: list[tuple], chosen, callback, **limits) -> ui.ActionRow:
@@ -151,12 +184,17 @@ class SettingsView(ui.LayoutView):
     async def draw(self) -> list[discord.File]:
         """Rebuild the page and return the files it shows."""
         self.clear_items()
-        container = ui.Container(accent_colour=ACCENT)
-        files = []
+        container, settings, files = ui.Container(accent_colour=ACCENT), self.settings, []
+        title = "RNG" if self.page == "luck" else discord.utils.escape_markdown(settings["boss"] or "No boss yet")
+        container.add_item(ui.TextDisplay(self._header(title)))
+        if settings["image"]:
+            banner = await sample_banner(settings["banner"], settings["boss"]) if self.page == "battle" else None
+            files.append(discord.File(await asyncio.to_thread(draw_board, settings, banner), filename=PREVIEW))
+            container.add_item(ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{PREVIEW}")))
         if self.page == "luck":
             self._draw_luck(container)
         else:
-            files = await self._draw_battle(container)
+            self._draw_battle(container)
         self.add_item(container)
         return files
 
@@ -164,11 +202,8 @@ class SettingsView(ui.LayoutView):
         owner = discord.utils.escape_markdown(self.owner.display_name)
         return f"-# BREACH SIM  ·  {owner}\n## {title}" + (f"\n-# {self.status}" if self.status else "")
 
-    async def _draw_battle(self, container: ui.Container) -> list[discord.File]:
-        settings, boss = self.settings, self.settings["boss"]
-        title = self._header(discord.utils.escape_markdown(boss) if boss else "No boss yet")
-        container.add_item(ui.Section(ui.TextDisplay(title), accessory=ui.Thumbnail(await boss_picture(boss)))
-                           if boss else ui.TextDisplay(title))
+    def _draw_battle(self, container: ui.Container) -> None:
+        settings = self.settings
         container.add_item(_select(
             [(key, f"Difficulty: {key.capitalize()}", DIFFICULTY_EMOJIS[key], f"Stats x{stats:.2f} · Credit x{credit:.2f}")
              for key, (stats, credit) in breach.DIFFICULTY.items()],
@@ -177,24 +212,20 @@ class SettingsView(ui.LayoutView):
             [(AUTO, "Phase: Auto", "🔄", "Last seen in .br"), *((name, f"Phase: {name}", PHASE_EMOJIS[name], None) for name in PHASES)],
             [settings["phase"] or AUTO],
             lambda interaction, values: self._save(interaction, phase=None if values[0] == AUTO else values[0])))
-        container.add_item(ui.Separator())
-        preview = await banner_preview(settings["banner"])
-        if preview:
-            container.add_item(ui.MediaGallery(discord.MediaGalleryItem(f"attachment://{PREVIEW}")))
-        container.add_item(_select(
-            [(key, f"Banner: {label}", "🎲" if key in RANDOM else "🖼️", None) for key, label in BANNER_NAMES.items()],
-            [settings["banner"]], lambda interaction, values: self._save(interaction, banner=values[0])))
-        container.add_item(ui.Separator())
+        if settings["image"]:
+            container.add_item(_select(
+                [(key, f"Banner: {label}", "🎲" if key in RANDOM else "🖼️", None) for key, label in BANNER_NAMES.items()],
+                [settings["banner"]], lambda interaction, values: self._save(interaction, banner=values[0])))
         luck = has_luck(settings["luck"])
         container.add_item(ui.ActionRow(
-            _button(self._ask_boss, "Change boss" if boss else "Set boss", "👑", discord.ButtonStyle.primary),
+            _button(self._ask_boss, "Change boss" if settings["boss"] else "Set boss", "👑", discord.ButtonStyle.primary),
             _button(self._open("luck"), "RNG: On" if luck else "RNG: Off", "🎯",
-                    discord.ButtonStyle.success if luck else discord.ButtonStyle.secondary)))
-        return [preview] if preview else []
+                    discord.ButtonStyle.success if luck else discord.ButtonStyle.secondary),
+            _button(self._toggle_image, "Image: On" if settings["image"] else "Image: Off", "🖼️",
+                    discord.ButtonStyle.success if settings["image"] else discord.ButtonStyle.secondary)))
 
     def _draw_luck(self, container: ui.Container) -> None:
         luck = self.settings["luck"]
-        container.add_item(ui.TextDisplay(self._header("RNG")))
         for side in ("team", "boss"):
             container.add_item(ui.Separator())
             for key, (label, emoji, _) in LUCK.items():
@@ -234,6 +265,10 @@ class SettingsView(ui.LayoutView):
             left = [number for number in self.settings["luck"][other] if number not in rounds]
             await self._save(interaction, luck={**self.settings["luck"], key: rounds, other: left})
         return chosen
+
+    async def _toggle_image(self, interaction: discord.Interaction) -> None:
+        """Without it neither this menu nor the battles of this player have a picture."""
+        await self._save(interaction, image=not self.settings["image"])
 
     async def _toggle_fixed(self, interaction: discord.Interaction) -> None:
         luck = self.settings["luck"]
