@@ -13,7 +13,9 @@ from PIL import Image
 from discord.components import _component_factory
 from discord.ext import commands
 
-from Commands import breach_battle_image, breach_battle_styles, breach_settings, breach_simulator
+from Commands import (
+    breach_battle_image, breach_battle_styles, breach_battle_text, breach_settings, breach_simulator,
+)
 from db_methods import cards, players
 
 
@@ -260,7 +262,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     async def test_anyone_can_change_their_own_settings(self):
         await self.run_command("A3 Kanade")
         ids = [item.custom_id for item in self.last_view.walk_children() if isinstance(item, discord.ui.Button)]
-        self.assertEqual(ids, ["breach_banner_setting"])  # still there when the battle is over
+        self.assertEqual(ids[1:], ["breach_banner_setting"])  # still there when the battle is over
         view, files = await self.open_menu()
         self.assertEqual((len(files), self.chosen(view)), (1, [["medium"], ["auto"], ["default"]]))
         await self.pick(view, 0, "impossible")
@@ -400,7 +402,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(UPLOADED_BANNER(SimpleNamespace(components=[])))
 
     def test_long_turns_stay_within_the_limit(self):
-        lines = breach_simulator.fit(["x" * 3000, "short", "y" * 900], 1500)
+        lines = breach_battle_text.fit(["x" * 3000, "short", "y" * 900], 1500)
         self.assertLessEqual(sum(map(len, lines)), 1500)
         self.assertEqual(lines[1], "short")
 
@@ -473,6 +475,69 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.views), 1)
         self.assertIn("### Credit: ", self.views[0])
 
+    async def press_replay(self, view, label, user=7):
+        """Press a button by its label or emoji; returns the interaction."""
+        press = SimpleNamespace(user=SimpleNamespace(id=user), response=AsyncMock(), edit_original_response=AsyncMock())
+        await next(item for item in view.walk_children()
+                   if isinstance(item, discord.ui.Button) and label in (item.label, str(item.emoji))).callback(press)
+        return press
+
+    async def test_replay_shows_the_whole_log_of_a_round(self):
+        await self.run_command("A3F1 Kanade, A2F2 Kyoko, SR A4 Priscilla, A1H Heiwajima (Yuuhei")
+        view, result = self.last_view, self.views[-1]
+        press = await self.press_replay(view, "Replay")
+        press.response.edit_message.assert_awaited_once()  # the battle message itself, so everyone sees it
+        self.assertIs(press.response.edit_message.await_args.kwargs["view"], view)
+        rounds = list(dict.fromkeys(min(frame["round"], 19) for frame in view.frames[1:]))
+        self.assertGreater(len(rounds), 1)
+        for index, number in enumerate(rounds):
+            menu = next(item for item in view.walk_children() if isinstance(item, discord.ui.Select))
+            self.assertEqual([option.label for option in menu.options], [f"Round {other}" for other in rounds])
+            menu._values = [str(index)]
+            await menu.callback(SimpleNamespace(user=SimpleNamespace(id=7), response=AsyncMock()))
+            self.record(view)
+            text, frames = self.views[-1], [frame for frame in view.frames[1:] if min(frame["round"], 19) == number]
+            self.assertIn(f"### 🎬 Round {number} / {rounds[-1]}", text)
+            for sentence in breach_battle_text.tidy([line for frame in frames for line in frame["sentences"]], view.enemy_name):
+                self.assertIn(sentence, text)
+            for side in ("enemy", "player"):
+                self.assertIn(f"**{frames[-1][side]['hp']:,}** / ", text)
+        self.assertIn("has won the battle!", text)
+        self.assertTrue(next(item for item in view.walk_children() if str(getattr(item, "emoji", "")) == "▶️").disabled)
+        await self.press_replay(view, "◀️")
+        self.record(view)
+        self.assertIn(f"### 🎬 Round {rounds[-2]} / ", self.views[-1])
+        await self.press_replay(view, "Result")
+        self.record(view)
+        self.assertEqual(self.views[-1], result)
+
+    async def test_only_the_owner_can_replay(self):
+        await self.run_command("A3 Kanade")
+        press = await self.press_replay(self.last_view, "Replay", user=8)
+        press.response.edit_message.assert_not_awaited()
+        self.assertTrue(press.response.send_message.await_args.kwargs["ephemeral"])
+
+    async def test_replay_is_locked_after_ten_quiet_minutes(self):
+        def open_buttons(view):
+            return [item.custom_id for item in view.walk_children()
+                    if isinstance(item, (discord.ui.Button, discord.ui.Select)) and not item.disabled]
+        await self.run_command("A3 Kanade")
+        view = self.last_view
+        self.assertAlmostEqual(view.timeout, 600, delta=1)
+        self.assertFalse(view.is_finished())
+        self.message.edit.reset_mock()
+        await view.on_timeout()
+        self.message.edit.assert_awaited_once()
+        self.assertEqual(open_buttons(view), ["breach_banner_setting"])
+        view.show(len(view.frames) - 1)
+        press = await self.press_replay(view, "Replay")
+        await view.on_timeout()
+        press.edit_original_response.assert_awaited_once()
+        self.assertEqual(open_buttons(view), ["breach_banner_setting"])
+        view.started -= 500  # a long battle leaves less time before the command's token ends
+        await view.play(self.message)
+        self.assertAlmostEqual(view.timeout, 340, delta=2)
+
     async def test_deleted_message_stops_the_battle(self):
         await self.run_command("A3 Kanade")
         self.message.edit.side_effect = discord.NotFound(SimpleNamespace(status=404, reason="gone"), "gone")
@@ -481,10 +546,10 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         self.message.edit.assert_awaited_once()
 
     def test_bars(self):
-        count = lambda share: breach_simulator.health_bar(share).count(":hp_empty:")
+        count = lambda share: breach_battle_text.health_bar(share).count(":hp_empty:")
         self.assertEqual([count(share) for share in (0.998, 0.77, 0.51, 0.47, 0.18, 0.05)], [0, 2, 4, 5, 7, 8])
-        self.assertIn("right_head_green", breach_simulator.health_bar(1))
-        self.assertIn("▰" * 5 + "▱" * 5, breach_simulator.mana_bar(150, 300))
+        self.assertIn("right_head_green", breach_battle_text.health_bar(1))
+        self.assertIn("▰" * 5 + "▱" * 5, breach_battle_text.mana_bar(150, 300))
 
     async def test_phase_defaults_to_chaos_without_saved_data(self):
         self.saved = {}

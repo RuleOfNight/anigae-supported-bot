@@ -1,6 +1,6 @@
 import asyncio
 import math
-import re
+import time
 from dataclasses import replace
 
 import discord
@@ -12,6 +12,8 @@ from breach_sim.talents import SUPPORTED, UNVERIFIED
 from Commands import definitions
 from Commands.breach_battle_image import download_pictures
 from Commands.breach_battle_styles import build_banner
+from Commands.breach_battle_text import fit, side_text, tidy
+from Commands.breach_replay import page_button, round_log, round_menu, split_rounds
 from Commands.breach_settings import (
     ACCENT, HERALDS, PHASES, SettingsButton, banner_slot, has_luck, load_settings, luck_text, open_settings,
 )
@@ -20,6 +22,8 @@ from db_methods import cards, guilds
 WON, LOST = 0x2ECC71, 0xE74C3C
 BANNER = "breach_battle.jpg"
 ELEMENT_SECONDS = 120  # time to answer the Chaos question
+REPLAY_SECONDS = 600  # without a press the replay is locked
+TOKEN_SECONDS = 840  # Discord lets a command edit its message for 15 minutes
 FRAME_SECONDS = 1.7  # pace of AniGame's own edits
 DEFAULT_CLAN_BONUS = "14/13/14/12"
 DEFAULT_PHASE = "Chaos"
@@ -85,53 +89,8 @@ async def boss_autocomplete(interaction: discord.Interaction, current: str) -> l
     return [app_commands.Choice(name=name, value=name) for name in names[:MAX_CHOICES]]
 
 
-def health_bar(share: float) -> str:
-    """Ten pieces filled at the same points as AniGame's bar."""
-    filled = 10 if share >= 1 else min(9, int(share * 10 + 0.25))
-    if filled == 10:
-        return definitions._HP_BAR_FULL
-    colour, middle = ((definitions._LG, definitions._MG) if share >= 0.5 else
-                      (definitions._LY, definitions._MY) if share >= 0.1 else (definitions._LR, definitions._ME))
-    inner = max(0, filled - 1)
-    return colour + middle * inner + definitions._ME * (8 - inner) + definitions._RE
-
-
-def mana_bar(mana: float, max_mana: float) -> str:
-    filled = min(10, int(mana / max_mana * 10 + 1e-9))
-    return f"🔹 `{'▰' * filled}{'▱' * (10 - filled)}` {int(mana)} / {max_mana} Mana"
-
-
-def change(now: int, before: int) -> str:
-    return f"  `{'▲' if now > before else '▼'} {abs(now - before):,}`" if now != before else ""
-
-
-def side_text(name: str, view: dict, before: dict, element_emojis: dict) -> str:
-    """One side, with what the latest action changed marked next to each number."""
-    stats = "  ·  ".join(f"{icon} {view[key]:,}{change(view[key], before[key])}"
-                         for icon, key in (("⚔️", "atk"), ("🛡️", "def"), ("💨", "spd")))
-    lines = [
-        f"### {''.join(element_emojis[element] for element in view['elements'])} {name}" + ("  ☠️ Zombie" if view["zombie"] else ""),
-        f"{health_bar(view['hp'] / view['max_hp'])} **{math.ceil(100 * view['hp'] / view['max_hp'])}%**",
-        f"**{view['hp']:,}** / {view['max_hp']:,} HP{change(view['hp'], before['hp'])}",
-        f"-# {stats}" + (f"  ·  🔰 {view['shields']} shield" if view["shields"] else ""),
-    ]
-    if view["max_mana"]:  # teams made only of [PSV] talents never use mana
-        lines.append(f"-# {mana_bar(view['mana'], view['max_mana'])}")
-    return "\n".join(lines)
-
-
-def fit(lines: list[str], limit: int) -> list[str]:
-    """Discord allows 4,000 characters per message: drop talent emojis first, then shorten the longest lines."""
-    if sum(map(len, lines)) > limit:
-        lines = [re.sub(r" ?<a?:\w+:\d+>", "", line) for line in lines]
-    size = max(map(len, lines), default=0)
-    while sum(min(len(line), size) for line in lines) > limit:
-        size -= 1
-    return [line if len(line) <= size else line[:size - 1] + "…" for line in lines]
-
-
 class BreachBattleView(ui.LayoutView):
-    """The battle message. `show(step)` rebuilds it for one frame."""
+    """The battle message. `show(step)` rebuilds it for one frame, `show_round(index)` for one round of the replay."""
 
     def __init__(self, owner_id: int, title: str, subtitle: str, team_name: str, enemy_name: str, frames: list[dict],
                  result: dict, element_emojis: dict, note: str = "", tag: bool = False):
@@ -142,18 +101,43 @@ class BreachBattleView(ui.LayoutView):
         self.tag = tag
         self.banner: str | None = f"attachment://{BANNER}"  # None shows no picture
         self.skipped = asyncio.Event()
+        self.started = time.monotonic()
+        self.rounds = split_rounds(frames)
+        self.latest: discord.Interaction | None = None  # its token can still edit the message when the replay is locked
+        self.message: discord.Message | None = None
         self.show(0)
 
     def show(self, step: int) -> None:
         frame, last = self.frames[step], step == len(self.frames) - 1
         before = self.frames[max(0, step - 1)]
+        ending = self._ending() if last else ""
+        colour = ACCENT if not last else WON if self.result["won"] else LOST
+        container = self._draw(frame, before, colour, lambda limit: self._action_text(step, last, limit - len(ending)))
+        if last:
+            container.add_item(ui.Separator())
+            container.add_item(ui.TextDisplay(ending))
+            replay = page_button(self._go, 0, label="Replay", emoji="🎬", style=discord.ButtonStyle.primary)
+            container.add_item(ui.ActionRow(replay, SettingsButton()))
+        else:
+            skip = ui.Button(label="Skip", emoji="⏩", style=discord.ButtonStyle.secondary)
+            skip.callback = self._skip
+            container.add_item(ui.ActionRow(skip, SettingsButton()))
+
+    def show_round(self, index: int) -> None:
+        entry, grey = self.rounds[index], discord.ButtonStyle.secondary
+        container = self._draw(entry["after"], entry["before"], ACCENT,
+                               lambda limit: round_log(self.rounds, index, self.enemy_name, limit))
+        container.add_item(ui.ActionRow(round_menu(self.rounds, index, self._go)))
+        container.add_item(ui.ActionRow(
+            page_button(self._go, index - 1, index == 0, emoji="◀️", style=grey),
+            page_button(self._go, index + 1, index == len(self.rounds) - 1, emoji="▶️", style=grey),
+            page_button(self._go, None, label="Result", emoji="🏁", style=grey), SettingsButton()))
+
+    def _draw(self, frame: dict, before: dict, colour: int, log) -> ui.Container:
+        """Title, picture, both sides and the log; `log(limit)` gets the characters left for it."""
         title = f"## {self.title}\n{self.subtitle}"
         sides = [side_text(self.enemy_name, frame["enemy"], before["enemy"], self.element_emojis),
                  side_text(self.team_name, frame["player"], before["player"], self.element_emojis)]
-        ending = self._ending() if last else ""
-        used = len(title) + len(ending) + sum(map(len, sides))
-        colour = ACCENT if not last else WON if self.result["won"] else LOST
-
         self.clear_items()
         container = ui.Container(accent_colour=colour)
         container.add_item(ui.TextDisplay(title))
@@ -162,16 +146,9 @@ class BreachBattleView(ui.LayoutView):
         for text in sides:
             container.add_item(ui.TextDisplay(text))
         container.add_item(ui.Separator())
-        container.add_item(ui.TextDisplay(self._action_text(step, last, 3850 - used)))
-        if last:
-            container.add_item(ui.Separator())
-            container.add_item(ui.TextDisplay(ending))
-            container.add_item(ui.ActionRow(SettingsButton()))
-        else:
-            skip = ui.Button(label="Skip", emoji="⏩", style=discord.ButtonStyle.secondary)
-            skip.callback = self._skip
-            container.add_item(ui.ActionRow(skip, SettingsButton()))
+        container.add_item(ui.TextDisplay(log(3850 - len(title) - sum(map(len, sides)))))
         self.add_item(container)
+        return container
 
     def _ending(self) -> str:
         enemy, won = self.frames[-1]["enemy"], self.result["won"]
@@ -193,20 +170,44 @@ class BreachBattleView(ui.LayoutView):
         else:
             lines = [f"-# {sentence}" for sentences in actions[-2:-1] for sentence in sentences]
             lines += [f"> {sentence}" for sentence in actions[-1]]
-        # A boss is its own team, so "Atom's Atom uses" reads better as "Atom uses".
-        for suffix in ("", " [Zombie Mode] ☠️"):
-            who = f"**__{self.enemy_name}__**{suffix}"
-            lines = [line.replace(f"{who}'s **{self.enemy_name}** uses", f"{who} uses") for line in lines]
+        lines = tidy(lines, self.enemy_name)
         return f"### Round {frame['round']} / {engine.MAX_ROUNDS}\n" + "\n".join(fit(lines, limit - 70 - len(lines)))
 
+    async def _is_owner(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id == self.owner_id:
+            return True
+        await interaction.response.send_message("Chỉ người gọi lệnh mới điều khiển được trận này.", ephemeral=True)
+        return False
+
     async def _skip(self, interaction: discord.Interaction) -> None:
-        if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("Chỉ người gọi lệnh mới bỏ qua được trận này.", ephemeral=True)
+        if await self._is_owner(interaction):
+            await interaction.response.defer()
+            self.skipped.set()
+
+    async def _go(self, interaction: discord.Interaction, index: int | None) -> None:
+        """Turn the message to one round of the replay, or back to the result for None."""
+        if not await self._is_owner(interaction):
             return
-        await interaction.response.defer()
-        self.skipped.set()
+        self.latest, self.timeout = interaction, REPLAY_SECONDS
+        if index is None:
+            self.show(len(self.frames) - 1)
+        else:
+            self.show_round(index)
+        await interaction.response.edit_message(view=self, allowed_mentions=discord.AllowedMentions.none())
+
+    async def on_timeout(self) -> None:
+        for item in self.walk_children():
+            if isinstance(item, (ui.Button, ui.Select)) and not isinstance(item, SettingsButton):
+                item.disabled = True
+        edit = self.latest.edit_original_response if self.latest else self.message.edit
+        try:
+            await edit(view=self, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:  # deleted meanwhile
+            pass
 
     async def play(self, message: discord.Message) -> None:
+        """Show every frame, then leave the replay open until nobody has pressed anything for a while."""
+        self.message = message
         self.banner = self.banner and (uploaded_banner(message) or self.banner)
         for step in range(1, len(self.frames)):
             try:
@@ -215,13 +216,16 @@ class BreachBattleView(ui.LayoutView):
             except asyncio.TimeoutError:
                 pass
             self.show(step)
+            last = step == len(self.frames) - 1
+            if last:
+                self.timeout = max(30, min(REPLAY_SECONDS, TOKEN_SECONDS - (time.monotonic() - self.started)))
             try:
                 await message.edit(view=self, allowed_mentions=discord.AllowedMentions.none())
             except discord.NotFound:  # someone deleted the battle
-                break
-            if step == len(self.frames) - 1:
-                break
-        self.stop()
+                self.stop()
+                return
+            if last:
+                return
 
 
 class ElementView(ui.LayoutView):
@@ -323,6 +327,7 @@ class BreachSimulator(commands.Cog):
         clan_bonus: str = DEFAULT_CLAN_BONUS,
     ):
         await interaction.response.defer()
+        started = time.monotonic()
         settings = await load_settings(interaction.user.id)
         luck = settings["luck"] if has_luck(settings["luck"]) else None
         try:
@@ -335,6 +340,7 @@ class BreachSimulator(commands.Cog):
         except ValueError as error:
             await interaction.followup.send(str(error), allowed_mentions=discord.AllowedMentions.none())
             return
+        view.started = started
         mentions = discord.AllowedMentions.none()
         message = await interaction.followup.send(view=loading_view(), allowed_mentions=mentions, wait=True)
         files = []
