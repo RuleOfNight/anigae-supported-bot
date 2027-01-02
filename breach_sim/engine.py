@@ -100,12 +100,12 @@ class Side:
         self.attacked = False
 
         self.second_bar = self.zombie = False  # a World-Ender rises once as a zombie with a full second bar
-        self.trick_floor = 0.0  # share of a starting stat that Trick Room cannot take; Breach enemies have one
         self.taken_mult = self.dealt_mult = self.heal_mult = 1.0
         self.crit, self.crit_mult, self.crit_heal = CRIT_CHANCE, CRIT_MULT, 0.0
         self.evasion = EVADE_CHANCE
         self.lifesteal = self.spellvamp = self.reflect = self.manipulation = 0.0
         self.shields = self.regen_stacks = self.endurance = self.fighting = 0
+        self.weak: dict[str, tuple] = {}  # stat: (share taken by Final Verdict, points it takes now)
         self.timed: list[list] = []  # [turns left, stat, amount]
         self.gold: dict[int, float] = {}
         self.verdict = self.rewind = None
@@ -158,15 +158,35 @@ class Side:
         self.once.add(key)
         return True
 
+    def whole(self, key: str) -> int:
+        """A stat before what Final Verdict takes from it."""
+        return self.stat[key] + self.weak.get(key, (0, 0))[1]
+
+    def change(self, key: str, amount: int) -> None:
+        """Final Verdict keeps taking its share of whatever the stat becomes."""
+        whole, share = max(1, self.whole(key) + amount), self.weak.get(key, (0, 0))[0]
+        cut = floor(whole * share)
+        if share:
+            self.weak[key] = share, cut
+        self.stat[key] = max(1, whole - cut)
+
+    def weaken(self, key: str, share: float) -> None:
+        if key == "hp":
+            self.lower(key, share)
+        else:
+            self.weak[key] = share, 0
+            self.change(key, 0)
+
     def gain(self, key: str, amount: int, silent: bool = False) -> None:
-        self.stat[key] += amount
+        self.change(key, amount)
         if not silent:
             for react in self.on_gain:
                 react(key, amount)
 
-    def buff(self, key: str, percent: float, turns: int = 0) -> None:
+    def buff(self, key: str, percent: float, turns: int = 0, over: int | None = None) -> None:
+        """The gain shrinks when the stat is above its start. `over` is the stat to judge by, if not the current one."""
         base = self.start[key]
-        amount = floor(floor(percent * base) * min(1, base / self.stat[key]))
+        amount = floor(floor(percent * base) * min(1, base / (self.stat[key] if over is None else over)))
         self.gain(key, amount)
         if turns:
             self.timed.append([turns, key, amount])
@@ -185,8 +205,12 @@ class Side:
         for entry in self.timed:
             entry[0] -= 1
             if entry[0] <= 0:
-                self.stat[entry[1]] = max(1, self.stat[entry[1]] - entry[2])
+                self.change(entry[1], -entry[2])
         self.timed = [entry for entry in self.timed if entry[0] > 0]
+
+    def passing(self, key: str) -> int:
+        """The part of a stat that comes from temporary buffs."""
+        return sum(amount for _, stat, amount in self.timed if stat == key)
 
     def cut_regen(self, percent: float) -> None:
         self.regen = max(0, self.regen - percent)  # reductions add up, they do not multiply
@@ -485,7 +509,10 @@ class Battle:
             "player": self._snapshot(self.player), "enemy": self._snapshot(self.enemy),
         })
         if self.narrator:
-            self.narrator.attack(self, me, foe, damage, multiplier, crit, evaded)
+            # The game does not mention what Null changes.
+            plain = ["Neutral" if element == "Null" else element for element in foe.elements]
+            shown = element_multiplier(me.elements, plain, me.element_boost)
+            self.narrator.attack(self, me, foe, damage, shown, crit, evaded)
 
     @staticmethod
     def _snapshot(side: Side) -> list[int]:

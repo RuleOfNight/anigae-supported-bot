@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 
+TRICK_FLOOR = 0.15  # Trick Room cannot bring the lasting part of a stat below this share of its start
 LOW_HP = 0.45  # measured: active at 40.1%, inactive at 46.7%
 STATS = ("hp", "atk", "def", "spd")
 
@@ -20,7 +21,7 @@ SETUP: dict = {}  # runs before round 1, for talents that only react to events
 VERIFIED = {
     "Trick Room", "Regeneration", "Elemental Drain", "Berserker", "Life Sap", "Rising Resolve",
     "Blood Surge", "Arcane Affinity", "Undying Will", "Recoil", "Reversion", "Final Verdict", "Brutality",
-    "Yin Yang",
+    "Yin Yang", "Divine Blessing",
 }
 
 
@@ -55,8 +56,9 @@ def trick_room(b, me, foe, card, i):
     gap = foe.stat[key] - me.stat[key]
     if gap > 0:
         moved = floor(gap * card.pct(60))
-        least = max(1, floor(foe.start[key] * foe.trick_floor))
-        foe.stat[key] = min(foe.stat[key], max(least, foe.stat[key] - moved))
+        passing = foe.passing(key)  # temporary buffs stay on top of the floor
+        lasting, least = foe.whole(key) - passing, floor(foe.start[key] * TRICK_FLOOR)
+        foe.change(key, min(0, max(least - lasting, -moved)))
         me.gain(key, moved)  # in full, even when the floor saves part of the foe's stat
 
 
@@ -77,7 +79,7 @@ def elemental_drain(b, me, foe, card, i):
 @active("Restricted Instinct")
 def restricted_instinct(b, me, foe, card, i):
     if b.inflicts(foe):
-        foe.silence = 3  # "up to 3 turns": assumed 3 from one cast
+        foe.silence = min(3, foe.silence + 1)  # "a stack for up to 3 turns": assumed one turn per stack
     foe.cut_regen(card.pct(10))
 
 
@@ -328,8 +330,7 @@ def recoil(b, me, foe, card, i):
 def reversion(b, me, foe, card, i):
     if me.hp_share < card.pct(20) and me.first("reversion", i):
         for side in (me, foe):
-            side.stat = dict(side.start)
-            side.timed.clear()
+            side.stat = {key: value + side.passing(key) for key, value in side.start.items()}  # temporary buffs stay
             side.max_hp = side.hp = side.start["hp"]
         me.buff("def", card.pct(12))
         me.buff("spd", card.pct(12))
@@ -341,7 +342,7 @@ def final_verdict(b, me, foe, card, i):
         higher = [key for key in STATS if foe.start[key] > me.start[key]]
         me.verdict = (b.round + 3, len(higher) * card.pct(10))
         for key in higher:
-            foe.lower(key, card.pct(6))
+            foe.weaken(key, card.pct(6))
         if len(higher) > 1:
             foe.cut_regen(card.pct(10))
     elif me.verdict and b.round >= me.verdict[0]:
@@ -416,8 +417,9 @@ def cursed(b, me, foe, card, i):
 def divine_blessing(b, me, foe, card, i):
     if me.first("blessing", i):
         for key in ("atk", "def", "spd"):
-            me.buff(key, 0.10)
-            me.buff(key, 0.25, turns=5)
+            before = me.stat[key]  # both gains count from here: the first does not shrink the second
+            me.buff(key, card.pct(10))
+            me.buff(key, 0.25, turns=5, over=before)
 
 
 @passive("Divine Fortune")
@@ -589,12 +591,9 @@ def underdog(b, me, foe, card, i):
 def yin_yang(b, me, foe, card, i):
     if me.yang:
         me.yang = False
-        # Both ATK gains count from the ATK before this cast: the first does not shrink the second.
-        atk = me.stat["atk"]
+        before = me.stat["atk"]  # both gains count from here: the first does not shrink the second
         me.buff("atk", card.pct(5))
-        lasting, me.stat["atk"] = me.stat["atk"] - atk, atk
-        me.buff("atk", 0.75, turns=1)
-        me.stat["atk"] += lasting
+        me.buff("atk", 0.75, turns=1, over=before)
         me.buff("spd", card.pct(5))
     else:
         me.yang = True

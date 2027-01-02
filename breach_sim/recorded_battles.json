@@ -4828,7 +4828,6 @@
     36140,
     37440
    ],
-   "trick_floor": 0.9,
    "second_bar": true
   },
   "attacks": [
@@ -5058,6 +5057,885 @@
      72384,
      5421,
      47730
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Herald Of Salvation vs Reversion and Trick Room",
+  "player": {
+   "cards": [
+    {
+     "element": "Grass",
+     "talent": "Trick Room",
+     "variant": "atk",
+     "rarity": "UR"
+    },
+    {
+     "element": "Neutral",
+     "talent": "Berserker",
+     "variant": "def",
+     "rarity": "UR"
+    },
+    {
+     "element": "Ground",
+     "talent": "Reversion",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    13560,
+    11540,
+    12200,
+    11670
+   ]
+  },
+  "enemy": {
+   "cards": [
+    {
+     "element": "Neutral",
+     "talent": "Divine Blessing",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    24130,
+    24130,
+    24130,
+    24130
+   ],
+   "shields": 3
+  },
+  "attacks": [
+   {
+    "round": 1,
+    "attacker": "enemy",
+    "damage": 7960,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5600,
+     11540,
+     12200,
+     11670
+    ],
+    "enemy": [
+     24130,
+     34988,
+     34988,
+     34988
+    ]
+   },
+   {
+    "round": 1,
+    "attacker": "player",
+    "damage": 0,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5600,
+     11540,
+     19520,
+     11670
+    ],
+    "enemy": [
+     24130,
+     34988,
+     34988,
+     34988
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "enemy",
+    "damage": 3681,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     1919,
+     11540,
+     19520,
+     11670
+    ],
+    "enemy": [
+     24130,
+     34988,
+     34988,
+     34988
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "player",
+    "damage": 0,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     13560,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     24130,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "enemy",
+    "damage": 1312,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     12248,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     24130,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "player",
+    "damage": 0,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     12248,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     24130,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "enemy",
+    "damage": 1312,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10936,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     24130,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "player",
+    "damage": 1492,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10936,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     22638,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 5,
+    "attacker": "enemy",
+    "damage": 1312,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     9624,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     22638,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 5,
+    "attacker": "player",
+    "damage": 1492,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     9624,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     21146,
+     9651,
+     30162,
+     30162
+    ]
+   },
+   {
+    "round": 6,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     9130,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     21146,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 6,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     9130,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     19281,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 7,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8636,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     19281,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 7,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8636,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     17416,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 8,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8142,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     17416,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 8,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     8142,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     15551,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 9,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7648,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     15551,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 9,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7648,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     13686,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 10,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7154,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     13686,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 10,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7154,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     11821,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 11,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     6660,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     11821,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 11,
+    "attacker": "player",
+    "damage": 3265,
+    "crit": true,
+    "evaded": false,
+    "player": [
+     6660,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     8556,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 12,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     6166,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     8556,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 12,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     6166,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     6691,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 13,
+    "attacker": "enemy",
+    "damage": 494,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5672,
+     33886,
+     15128,
+     14470
+    ],
+    "enemy": [
+     6691,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 13,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5672,
+     33886,
+     21031,
+     14470
+    ],
+    "enemy": [
+     4826,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 14,
+    "attacker": "enemy",
+    "damage": 355,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5317,
+     33886,
+     21031,
+     14470
+    ],
+    "enemy": [
+     4826,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 14,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5317,
+     33886,
+     25277,
+     14470
+    ],
+    "enemy": [
+     2961,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 15,
+    "attacker": "enemy",
+    "damage": 296,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5021,
+     33886,
+     25277,
+     14470
+    ],
+    "enemy": [
+     2961,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 15,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5021,
+     33886,
+     28810,
+     14470
+    ],
+    "enemy": [
+     1096,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 16,
+    "attacker": "enemy",
+    "damage": 259,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     4762,
+     33886,
+     28810,
+     14470
+    ],
+    "enemy": [
+     1096,
+     3619,
+     24130,
+     24130
+    ]
+   },
+   {
+    "round": 16,
+    "attacker": "player",
+    "damage": 1865,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     4762,
+     33886,
+     31909,
+     14470
+    ],
+    "enemy": [
+     0,
+     3619,
+     24130,
+     24130
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Herald Of Damnation vs Recoil, Final Verdict and Trick Room",
+  "player": {
+   "cards": [
+    {
+     "element": "Grass",
+     "talent": "Trick Room",
+     "variant": "atk",
+     "rarity": "UR"
+    },
+    {
+     "element": "Null",
+     "talent": "Recoil",
+     "variant": "",
+     "rarity": "SR"
+    },
+    {
+     "element": "Null",
+     "talent": "Final Verdict",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    13730,
+    11060,
+    11850,
+    9390
+   ]
+  },
+  "enemy": {
+   "cards": [
+    {
+     "element": "Null",
+     "talent": "Restricted Instinct",
+     "variant": "",
+     "rarity": "UR"
+    }
+   ],
+   "start": [
+    20020,
+    20020,
+    20020,
+    20020
+   ],
+   "shields": 3
+  },
+  "attacks": [
+   {
+    "round": 1,
+    "attacker": "enemy",
+    "damage": 3504,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10226,
+     11060,
+     11850,
+     9390
+    ],
+    "enemy": [
+     20020,
+     20020,
+     20020,
+     20020
+    ]
+   },
+   {
+    "round": 1,
+    "attacker": "player",
+    "damage": 0,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     10226,
+     11060,
+     11850,
+     9390
+    ],
+    "enemy": [
+     17618,
+     17618,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "enemy",
+    "damage": 3084,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7142,
+     11060,
+     11850,
+     9390
+    ],
+    "enemy": [
+     17618,
+     17618,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 2,
+    "attacker": "player",
+    "damage": 0,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     7142,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     17618,
+     10693,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "enemy",
+    "damage": 1874,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5268,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     17618,
+     10693,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 3,
+    "attacker": "player",
+    "damage": 1164,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     5268,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     15926,
+     10693,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "enemy",
+    "damage": 1874,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     3394,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     15926,
+     10693,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 4,
+    "attacker": "player",
+    "damage": 1164,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     3394,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     140,
+     10693,
+     17618,
+     17618
+    ]
+   },
+   {
+    "round": 5,
+    "attacker": "enemy",
+    "damage": 1874,
+    "crit": false,
+    "evaded": false,
+    "player": [
+     1520,
+     18929,
+     11850,
+     9390
+    ],
+    "enemy": [
+     140,
+     10693,
+     17618,
+     17618
     ]
    }
   ]

@@ -2738,5 +2738,429 @@
 "**__player__** deals **55,558** damage to **__enemy__** [Zombie Mode] ☠️! It was super effective!"
 ]
 ]
+},
+"Herald Of Salvation vs Reversion and Trick Room": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__**'s **CARD** uses **Divine Blessing**, permanently increasing its ATK/DEF/SPD by __20__% and buffing itself with a stack of **Divine Blessing**!"
+],
+[
+1,
+"**__enemy__** deals **7,960** damage to **__player__**!"
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__% and decreasing its damage taken by __26__%!"
+],
+[
+1,
+"**__player__** attacks **__enemy__**!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__** deals **3,681** damage to **__player__**!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Reversion**, and reverts the stats of all familiars back to their base stats! **__player__** increases its DEF/SPD by __24__% after the reset! **__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** attacks **__enemy__**!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **1,312** damage to **__player__**!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__** attacks **__enemy__**!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **1,312** damage to **__player__**!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__** deals **1,492** damage to **__enemy__**!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **1,312** damage to **__player__**!"
+],
+[
+5,
+"**__player__** strikes back fiercely!"
+],
+[
+5,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+5,
+"**__player__** deals **1,492** damage to **__enemy__**!"
+],
+[
+6,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+6,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+6,
+"**__player__** strikes back fiercely!"
+],
+[
+6,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+7,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+7,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+7,
+"**__player__** strikes back fiercely!"
+],
+[
+7,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+8,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+8,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+8,
+"**__player__** strikes back fiercely!"
+],
+[
+8,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+8,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+9,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+9,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+9,
+"**__player__** strikes back fiercely!"
+],
+[
+9,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+10,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+10,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+10,
+"**__player__** strikes back fiercely!"
+],
+[
+10,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+11,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+11,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+11,
+"**__player__** strikes back fiercely!"
+],
+[
+11,
+"**__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+11,
+"**__player__** deals **3,265** damage to **__enemy__**!  **CRITICAL HIT!**"
+],
+[
+12,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+12,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+12,
+"**__player__** strikes back fiercely!"
+],
+[
+12,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+13,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+13,
+"**__enemy__** deals **494** damage to **__player__**!"
+],
+[
+13,
+"**__player__** strikes back fiercely!"
+],
+[
+13,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%!"
+],
+[
+13,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+14,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+14,
+"**__enemy__** deals **355** damage to **__player__**!"
+],
+[
+14,
+"**__player__** strikes back fiercely!"
+],
+[
+14,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__**'s **CARD** uses **Trick Room**, but it failed!"
+],
+[
+14,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+15,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+15,
+"**__enemy__** deals **296** damage to **__player__**!"
+],
+[
+15,
+"**__player__** strikes back fiercely!"
+],
+[
+15,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%!"
+],
+[
+15,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+16,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+16,
+"**__enemy__** deals **259** damage to **__player__**!"
+],
+[
+16,
+"**__player__** strikes back fiercely!"
+],
+[
+16,
+"**__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%!"
+],
+[
+16,
+"**__player__** deals **1,865** damage to **__enemy__**!"
+],
+[
+16,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+16,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **259** damage to **__player__**! **__player__** strikes back fiercely! **__player__**'s **CARD** uses **Berserker**, standing its ground and increasing the **DEF** of all allies by __60__%! **__player__** deals **1,865** damage to **__enemy__**! **__player__** has won the battle!"
+]
+},
+"Herald Of Damnation vs Recoil, Final Verdict and Trick Room": {
+"lines": [
+[
+1,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+1,
+"**__enemy__** deals **3,504** damage to **__player__**!"
+],
+[
+1,
+"**__player__** strikes back fiercely!"
+],
+[
+1,
+"**__player__**'s **CARD** uses **Recoil**, inflicting a stack of **Recoil** on **__enemy__**! **__player__**'s **CARD** uses **Final Verdict**, placing **__enemy__** under Judgement and finding __4__ counter(s)! **__enemy__**'s HP, ATK, DEF, SPD decreased by __12__%! **__enemy__**'s Mana Regen decreased by __20__%!"
+],
+[
+1,
+"**__player__** attacks **__enemy__**!"
+],
+[
+2,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+2,
+"**__enemy__**'s **CARD** uses **Restricted Instinct**, inflicting a stack of **Silence** on **__player__** and permanently decreasing its Mana Regen by __20__%!"
+],
+[
+2,
+"**__enemy__** deals **3,084** damage to **__player__**!"
+],
+[
+2,
+"**__enemy__** is affected by **Recoil**, but a shield absorbed the damage!"
+],
+[
+2,
+"**__player__** strikes back fiercely!"
+],
+[
+2,
+"**__player__**'s **CARD** uses **Trick Room**, empowering itself with **__enemy__**' ATK!"
+],
+[
+2,
+"**__player__** attacks **__enemy__**!"
+],
+[
+3,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+3,
+"**__enemy__** deals **1,874** damage to **__player__**!"
+],
+[
+3,
+"**__enemy__** is affected by **Recoil**, taking __528__ damage!"
+],
+[
+3,
+"**__player__** strikes back fiercely!"
+],
+[
+3,
+"**__player__** deals **1,164** damage to **__enemy__**!"
+],
+[
+4,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+4,
+"**__enemy__** deals **1,874** damage to **__player__**!"
+],
+[
+4,
+"**__enemy__** is affected by **Recoil**, taking __528__ damage!"
+],
+[
+4,
+"**__player__** strikes back fiercely!"
+],
+[
+4,
+"**__player__**'s **CARD** uses **Final Verdict**, delivering the verdict and dealing __14,094__ **True** damage to **__enemy__** from __4__ Judgement counter(s)!"
+],
+[
+4,
+"**__player__** deals **1,164** damage to **__enemy__**!"
+],
+[
+5,
+"**__enemy__** has faster speed! It goes first!"
+],
+[
+5,
+"**__enemy__** deals **1,874** damage to **__player__**!"
+],
+[
+5,
+"**__enemy__** is affected by **Recoil**, taking __528__ damage!"
+],
+[
+5,
+"**__player__** has won the battle!"
+]
+],
+"last_round": [
+5,
+"**__enemy__** has faster speed! It goes first! **__enemy__** deals **1,874** damage to **__player__**! **__enemy__** is affected by **Recoil**, taking __528__ damage! **__player__** has won the battle!"
+]
 }
 }

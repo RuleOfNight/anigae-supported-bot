@@ -60,7 +60,7 @@ class NarratorTest(unittest.TestCase):
         boss = engine.Card("Boss", "Grass", dict.fromkeys(engine.STATS, 2200), "Divine Fortune")
         told, _ = breach.fight(team, boss, seed=5)
         enemy = engine.Side("Boss", [boss], False, 1.3)
-        enemy.trick_floor, enemy.second_bar = breach.TRICK_FLOOR, True
+        enemy.second_bar = True
         silent = engine.Battle(engine.Side("Team", team, True), enemy, random.Random(5)).run()
         self.assertEqual(told["log"][-1]["enemy"], silent["log"][-1]["enemy"])
         self.assertEqual(told["damage"], silent["damage"])

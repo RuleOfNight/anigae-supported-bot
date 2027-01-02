@@ -70,6 +70,8 @@ class Narrator:
     def tick(self, battle, side, talent: str, amount: int, heal: bool = False) -> None:
         if heal:
             self.line(battle, f"{self.side(side)} restores **{amount:,}** HP due to {self.talent(talent)}!")
+        elif not amount:
+            self.line(battle, f"{self.side(side)} is affected by {self.talent(talent)}, but a shield absorbed the damage!")
         else:
             self.line(battle, f"{self.side(side)} is affected by {self.talent(talent)}, taking __{amount}__ damage!")
 
@@ -79,6 +81,8 @@ class Narrator:
     def attack(self, battle, me, foe, damage: int, multiplier: float, crit: bool, evaded: bool) -> None:
         if evaded:
             self.line(battle, f"{self.side(foe)} managed to evade {self.side(me)}'s attack! {self.side(foe)} takes no damage this turn!")
+        elif not damage:  # a shield took the hit
+            self.line(battle, f"{self.side(me)} attacks {self.side(foe)}!")
         else:
             self.line(battle, f"{self.side(me)} deals **{damage:,}** damage to {self.side(foe)}! "
                               f"{effect_text(multiplier)} {'**CRITICAL HIT!**' if crit else ''}".rstrip())
@@ -274,6 +278,13 @@ def _reversion(n, b, me, foe, card, before, hits):
             f"{n.side(me)} increases its DEF/SPD by __{percent(card.pct(12))}__% after the reset!"]
 
 
+def _divine_blessing(n, b, me, foe, card, before, hits):
+    if me.once == before["once"]:
+        return []
+    return [f", permanently increasing its ATK/DEF/SPD by __{percent(card.pct(10))}__% "
+            f"and buffing itself with a stack of {n.talent('Divine Blessing')}!"]
+
+
 def _final_verdict(n, b, me, foe, card, before, hits):
     if me.once != before["once"]:
         higher = [key for key in STATS if foe.start[key] > me.start[key]]
@@ -308,5 +319,5 @@ SENTENCES = {
     "Berserker": _berserker, "Life Sap": _life_sap, "Rising Resolve": _rising_resolve,
     "Blood Surge": _blood_surge, "Arcane Affinity": _arcane_affinity, "Recoil": _recoil,
     "Reversion": _reversion, "Final Verdict": _final_verdict, "Brutality": _brutality,
-    "Temporal Rewind": _temporal_rewind,
+    "Temporal Rewind": _temporal_rewind, "Divine Blessing": _divine_blessing,
 }

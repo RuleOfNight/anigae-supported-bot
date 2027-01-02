@@ -22,7 +22,6 @@ DIFFICULTY = {"easy": (0.70, 0.85), "medium": (1.00, 1.00), "hard": (1.25, 1.10)
 TAG_ENEMY_STATS = 1.30
 BAR_CREDIT = 7500  # for emptying one HP bar; the World-Ender has two, the second as a zombie
 ANNIHILATION, ANNIHILATION_LOSS = 1.50, 0.05  # bonus on an emptied zombie bar, and what every round takes off it
-TRICK_FLOOR = 0.90  # Trick Room cannot bring a Breach enemy below this share of its starting stat
 TAG_CREDIT_EACH = 1.125  # total 2.25, split between the two players
 
 # Boss stats per phase, derived from the /dg levels in Commands/breach.py.
@@ -61,6 +60,7 @@ HERALDS = {
     "salvation": {"card_name": "Herald Of Salvation", "card_element": "Light", "card_talent": "Divine Blessing"},
     "damnation": {"card_name": "Herald Of Damnation", "card_element": "Dark", "card_talent": "Restricted Instinct"},
 }
+_HERALD_NAMES = {doc["card_name"] for doc in HERALDS.values()}
 MAX_LEVEL = {"SR": 50, "UR": 60}
 MAX_ASCENSION = {"SR": 4, "UR": 5}
 FAMILIARITY = {"": 0, "F1": 2, "F2": 4, "F3": 6, "H": 12}
@@ -141,6 +141,18 @@ def _enemy_multiplier(phase: str, difficulty: str, tag: bool) -> float:
     return DIFFICULTY[difficulty][0] * PHASE[phase] * (TAG_ENEMY_STATS if tag else 1)
 
 
+def _strengthen(enemy: engine.Card, multiplier: float) -> engine.Card:
+    """Difficulty and phase change the base stats, which are rounded (112.5 to 112) before level, evolution
+    and ascension."""
+    if enemy.base is None:
+        stats = {key: engine.floor(value * multiplier) for key, value in enemy.stats.items()}
+    else:
+        level = HERALD_LEVEL if enemy.name in _HERALD_NAMES else BOSS_LEVEL
+        base = {key: round(value * multiplier) for key, value in enemy.base.items()}
+        stats = engine.card_stats(base, enemy.rarity, level, 3, MAX_ASCENSION[enemy.rarity])
+    return replace(enemy, stats=stats)
+
+
 def _annihilation(rounds: int) -> float:
     return max(1.0, ANNIHILATION - ANNIHILATION_LOSS * rounds)
 
@@ -153,7 +165,6 @@ def _credit(bars: tuple[float, float], rounds: int, difficulty: str, tag: bool, 
 
 
 def _prepare_enemy(side: engine.Side, phase: str) -> None:
-    side.trick_floor = TRICK_FLOOR
     side.second_bar = phase != "herald"
 
 
@@ -238,7 +249,8 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
     elif gambit == "Doppelganger":
         copied = replace(enemy, talent=_strongest(team).talent, variant=_strongest(team).variant)
     player_side = engine.Side(team_name, team, True)
-    enemy_side = engine.Side(enemy.name, [enemy], False, _enemy_multiplier(phase, difficulty, tag), copied)
+    enemy = _strengthen(enemy, _enemy_multiplier(phase, difficulty, tag))
+    enemy_side = engine.Side(enemy.name, [enemy], False, extra_talent=copied)
     _prepare_enemy(enemy_side, phase)
     if gambit:
         _apply_gambit(gambit, player_side, enemy_side)
@@ -263,8 +275,8 @@ def simulate_breach(team: list[engine.Card], enemy: engine.Card, phase: str = "c
         raise ValueError("Tag dùng tối đa 4 card, solo tối đa 3 card.")
     if not 0 <= herald_stacks <= MAX_STACKS:
         raise ValueError("herald_stacks phải từ 0 đến 20.")
-    result = engine.simulate(team, enemy, runs, seed, _enemy_multiplier(phase, difficulty, tag),
-                             lambda side: _prepare_enemy(side, phase))
+    enemy = _strengthen(enemy, _enemy_multiplier(phase, difficulty, tag))
+    result = engine.simulate(team, enemy, runs, seed, prepare_enemy=lambda side: _prepare_enemy(side, phase))
     bars = result.pop("bars")
     result["credit_each"] = sum(_credit(pair, rounds, difficulty, tag, herald_stacks) for pair, rounds in bars) / len(bars)
     return result

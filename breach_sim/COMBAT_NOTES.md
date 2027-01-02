@@ -86,10 +86,13 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 
 - [LOG] Trick Room dùng ATK hiện tại hai bên, UR mult = 1.2, địch mất đúng lượng mình nhận. ATK mình cao hơn thì thất bại.
 - [LOG] Trick Room DEF: cùng công thức với bản ATK (UR 1.2).
-- [LOG] Trong Clan Breach, Trick Room không kéo boss xuống dưới 90% stat đầu trận; mình vẫn nhận đủ 120% / 108% chênh lệch.
-  2/2 lần cast (ATK SR, DEF UR; trận tag 2027-01-02). `/dg` thì không có mức sàn này (10/10 lần, 2026-12-22).
-  Buff của boss hết hạn sau đó vẫn bị trừ tiếp: ATK 40,716 (90%) còn 6,786 (15%) khi hết Yin.
-- [?] Mức sàn 90% với Herald: suy ra giống boss.
+- [LOG] Trick Room không kéo phần stat lâu dài của địch xuống dưới 15% stat đầu trận; mình vẫn nhận đủ 120% / 108%
+  chênh lệch. Buff tạm (Yin, Yang, stack Divine Blessing) nằm riêng bên trên mức sàn đó: World-Ender còn 90% = 15% + 75% Yin,
+  Salvation còn 40% = 15% + 25%, hết buff thì về đúng 15%. Khớp 3/3 lần trong Breach, và 15/15 trận ghi được
+  (`/dg` chưa lần nào chạm sàn, nên trước đây tưởng `/dg` không có sàn).
+- [LOG] Trick Room có giảm stat của cả Herald Of Damnation (tester, 2027-01-02).
+- [LOG] Divine Blessing UR: lượt đầu cộng vĩnh viễn 20% ATK/DEF/SPD, và thêm 25% trong 5 lượt của mình (mất khi tới lượt ở R6).
+  Cả hai đều tính theo stat trước khi cast nên cộng đủ: 24,130 -> 34,988 (trận Salvation 2027-01-02, 32/32 đòn khớp).
 - [LOG] Yin Yang UR: Yang +75% DEF và hồi 8%; Yin +75% ATK trong 1 lượt, cộng vĩnh viễn +10% ATK và SPD.
   Hai phần ATK đều tính theo ATK trước khi cast.
 - [LOG] Arcane Affinity: khuếch đại khoảng cách tới 1.0 của hệ số hệ, cho CẢ HAI team, tính trước khi làm tròn.
@@ -100,10 +103,13 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [USER] Trong lúc bất tử, ăn thêm đòn nữa cũng không chết (chưa có log cho đúng tình huống này).
 - [LOG] Brutality SR: round 3, 6, 9... đánh floor(59% x tổng damage đã nhận), hồi 20%. Tính đủ cả đòn gây chết,
   gồm phần damage vượt quá HP còn lại. Không bị trần.
+- [LOG] Phần -12% của Final Verdict bám theo stat suốt trận, không phải trừ một lần: Damnation 20,020 bị Trick Room 7,869
+  còn (20,020 - 7,869) x 0.88 = 10,693.
 - [LOG] Final Verdict UR: so stat lúc đầu trận; mỗi stat địch cao hơn = 1 counter và giảm stat đó 12% (kể cả HP).
   Cast ở round 1 thì nổ ở round 4: 20% max HP (đã giảm) x số counter. Đủ 4 counter = 19,557 trên boss 27,780 HP.
 - [LOG] Recoil: 3% max HP ở cuối lượt của địch, SR cũng 3%. Hồi mana cả hai bên giảm 27% (SR).
 - [LOG] Silence của Restricted Instinct không chặn được skill nào của team có Recoil; phần giảm mana vẫn dính.
+- [LOG] Reversion đưa stat về gốc nhưng buff tạm đang chạy vẫn còn (Salvation giữ +25%, mất phần +20%).
 - [LOG] Reversion UR: HP dưới 40% khi tới lượt mình (40.05% chưa bật, 39.96% bật). HP và stat cả hai bên về đầu
   trận, rồi team mình +24% DEF/SPD. Chạy theo thứ tự ô, nên damage của card đứng trước nó bị xóa. Trick Room cast
   cùng lượt chạy SAU Reversion nên giữ được tác dụng.
@@ -127,6 +133,9 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [OK] Tag: lấy 2 card đầu của team Breach mỗi người, địch +30% stat, mỗi người nhận x1.125 credit.
 - [USER] Stat boss theo phase, tính từ level `/dg` trong `Commands/breach.py`, so với boss lv1400:
   Docile 0.9, Chaos 1.0, Enraged 1.2, Collapse 0.5. Herald gốc lv900.
+- [LOG] Độ khó và phase nhân vào stat GỐC của địch, làm tròn rồi mới tính cấp/evo/sao: Herald 90 x 1.5 = 135 -> 24,130;
+  90 x 1.25 = 112.5 -> 112 -> 20,020 (đúng .5 thì về số chẵn, như `round` của Python).
+  [?] World-Ender Akutarou khớp cả 4 stat nếu gốc là 79/99/79/82 (chưa thấy stat gốc trong game).
 - [OK] Salvation (Light): Divine Blessing. Damnation (Dark): Restricted Instinct. Base stat đều 90/90/90/90.
   Hệ của herald đổi theo từng kỳ.
 - [OK] Hạ hết thanh máu trận của herald: +1 stack mỗi lượt đánh, tối đa 20, mỗi stack +0.25% damage lên World-Ender.
@@ -145,6 +154,7 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 - [USER] Doppelganger: boss dùng thêm talent của card có power cao nhất bên mình, song song với talent gốc.
 - [USER] Lone Champion: card có power cao nhất ra trận, không đánh Tag được.
 - [?] Power = tổng 4 stat. Talent bị copy tính theo rarity và hệ của boss, dùng chung thanh mana với talent gốc.
+- [LOG] Đòn bị khiên chặn in ra "X attacks Y!", không có số damage. 3 khiên của Salvation mất đúng ở 3 đòn đầu.
 - [USER] Mỗi khiên chặn một lần nhận damage, giữ tới khi bị phá chứ không hết theo lượt.
 - [USER] Herald bắt đầu trận với 3 khiên. Curse và Blessing được bốc một lần cho mỗi World-Ender.
 - [USER] Curse (mọi trận Breach khi Damnation còn sống): Mana Drought (hồi mana -60%), Silence (câm 2 lượt đầu),
@@ -162,7 +172,10 @@ Trạng thái: **[OK]** khớp tài liệu chính thức · **[LOG]** khớp log
 
 ## Giả định trong `talents.py` cần log để kiểm chứng
 
-- [?] Silence: một lần cast câm 3 lượt, chặn cả talent chủ động lẫn [PSV]. Undying Will vẫn cứu được.
+- [?] Silence của Restricted Instinct: mỗi lần cast thêm 1 stack = 1 lượt câm, tối đa 3. Mô tả gốc: "Inflicts a stack of
+  Silence on enemy familiars for up to 3 turns". Câm 3 lượt mỗi lần cast thì Damnation câm team gần cả trận, trái với lời
+  tester là Trick Room có giảm được stat của nó. Cả 3 log có chiêu này đều là team có Recoil (chặn câm).
+- [?] Silence chặn cả talent chủ động lẫn [PSV]. Undying Will vẫn cứu được.
 - [?] Stun: mất cả lượt, kể cả [PSV]; hồi máu Regeneration và damage theo lượt vẫn chạy.
 - [?] Mọi trạng thái gây damage (Poison, Burn, Time Bomb) tính ở cuối lượt của bên dính, giống Recoil.
 - [?] Poison: (5% + 5% mỗi stack) max HP, trần 35%. Burn: 10% max HP mỗi stack.

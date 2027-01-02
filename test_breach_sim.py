@@ -28,6 +28,15 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(damage[0], damage[2])
         self.assertGreater(damage[3], damage[2])
 
+    def test_restricted_instinct_silences_one_turn_per_stack(self):
+        fight, me, foe = battle("Life Sap", "Restricted Instinct")
+        fight.inflicts = lambda _: True
+        stacks = []
+        for _ in range(4):
+            engine.ACTIVE["Restricted Instinct"](fight, foe, me, foe.cards[0], 0)
+            stacks.append(me.silence)
+        self.assertEqual(stacks, [1, 2, 3, 3])
+
     def test_recoil_keeps_silence_out(self):
         fight, me, foe = battle("Recoil", "Restricted Instinct")
         fight._turn(me, foe)
@@ -56,15 +65,20 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(fight.skill(foe, me, 8000, true=True), 5000)
         self.assertEqual(fight.skill(foe, me, 8000, true=True, capped=False), 8000)
 
-    def test_divine_blessing_ends_after_five_turns(self):
+    def test_divine_blessing_lasts_five_turns(self):
         fight, me, foe = battle("Divine Blessing", foe_stats={**STATS, "hp": 9000})
         history = []
-        for _ in range(6):
+        for _ in range(7):
             fight._turn(me, foe)
             history.append(me.stat["atk"])
-        self.assertEqual(len(set(history[:5])), 1)
-        self.assertEqual(history[0] - history[5], engine.floor(1000 * 4000 / 4400))
-        self.assertEqual(history[5], 4400)
+        self.assertEqual(history, [5800] * 5 + [4800] * 2)  # 20% for good, 25% for five turns
+
+    def test_reversion_leaves_temporary_buffs(self):
+        fight, me, foe = battle("Reversion", "Divine Blessing")
+        engine.PASSIVE["Divine Blessing"](fight, foe, me, foe.cards[0], 0)
+        me.hp = 100
+        engine.PASSIVE["Reversion"](fight, me, foe, me.cards[0], 0)
+        self.assertEqual(foe.stat["atk"], 5000)  # the lasting 20% is gone, the 25% is not
 
 
 class EveryPairTest(unittest.TestCase):
@@ -111,39 +125,51 @@ class LuckTest(unittest.TestCase):
 class BreachTest(unittest.TestCase):
     def enemy_start(self, phase, difficulty, tag):
         card = breach.herald("salvation")
-        seen = []
         original = engine.simulate
-        engine.simulate = lambda team, enemy, runs, seed, multiplier, prepare: seen.append(multiplier) or {"bars": [((1, 0), 3), ((1, 1), 6)]}
+        engine.simulate = lambda *_, **__: {"bars": [((1, 0), 3), ((1, 1), 6)]}
         try:
             result = breach.simulate_breach([], card, phase, difficulty, tag)
         finally:
             engine.simulate = original
-        return round(seen[0], 4), round(result["credit_each"], 4)
+        return round(breach._enemy_multiplier(phase, difficulty, tag), 4), round(result["credit_each"], 4)
 
-    def test_trick_room_leaves_breach_enemies_ninety_percent(self):
-        strong = {**STATS, "atk": 4000}
-        fight, me, foe = battle("Trick Room", foe_stats=strong)
+    def test_trick_room_leaves_fifteen_percent(self):
+        fight, me, foe = battle("Trick Room", foe_stats={**STATS, "atk": 4000})
         cast = lambda: engine.ACTIVE["Trick Room"](fight, me, foe, me.cards[0], 0)
         cast()
-        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (47200, 1))  # outside Breach there is no floor
-        fight, me, foe = battle("Trick Room", foe_stats=strong)
-        foe.trick_floor = breach.TRICK_FLOOR
+        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (47200, 6000))
+        me.stat["atk"], foe.stat["atk"] = 1000, 5000  # already below the floor: nothing to lose, nothing given back
         cast()
-        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (47200, 36000))
-        me.stat["atk"], foe.stat["atk"] = 4000, 20000  # already below the floor: nothing to lose, nothing given back
-        cast()
-        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (23200, 20000))
+        self.assertEqual((me.stat["atk"], foe.stat["atk"]), (5800, 5000))
 
-    def test_every_breach_fight_uses_the_trick_room_floor(self):
-        team = [engine.Card("a", "Neutral", STATS, "Trick Room", "UR", "atk")]
-        floors, original = [], engine.Battle.run
-        engine.Battle.run = lambda fight: floors.append(fight.enemy.trick_floor) or original(fight)
-        try:
-            breach.fight(team, breach.herald("salvation"), seed=1)
-            breach.simulate_breach(team, breach.herald("salvation"), tag=False, runs=1, seed=1)
-        finally:
-            engine.Battle.run = original
-        self.assertEqual(floors, [0.9, 0.9])
+    def test_trick_room_leaves_temporary_buffs(self):
+        fight, me, foe = battle("Trick Room", foe_stats={**STATS, "atk": 4000})
+        foe.buff("atk", 0.25, turns=1)
+        engine.ACTIVE["Trick Room"](fight, me, foe, me.cards[0], 0)
+        self.assertEqual(foe.stat["atk"], 6000 + 10000)
+        foe.expire_buffs()
+        self.assertEqual(foe.stat["atk"], 6000)
+
+    def test_enemy_stats_match_the_game(self):
+        team = [engine.Card(str(number), "Neutral", STATS, "") for number in range(4)]
+        _, frames = breach.fight(team[:3], breach.herald("salvation"), "herald", "impossible", seed=1)
+        self.assertEqual([frames[0]["enemy"][key] for key in engine.STATS], [24130] * 4)
+        _, frames = breach.fight(team[:3], breach.herald("damnation"), "herald", "hard", seed=1)
+        self.assertEqual([frames[0]["enemy"][key] for key in engine.STATS], [20020] * 4)
+        doc = {"card_name": "Boss", "card_element": "Water", "card_talent": "Yin Yang",
+               "card_hp": 79, "card_atk": 99, "card_def": 79, "card_spd": 82}
+        _, frames = breach.fight(team, breach.boss(doc), "docile", "impossible", seed=1)
+        self.assertEqual([frames[0]["enemy"][key] for key in engine.STATS], [36140, 45240, 36140, 37440])
+
+    def test_trick_room_lowers_damnation(self):
+        stats = {"hp": 1700, "atk": 430, "def": 430, "spd": 430}  # a usual UR A4 card at max level
+        team = [engine.Card(talent, "Neutral", stats, talent, "UR", variant)
+                for talent, variant in (("Trick Room", "atk"), ("Trick Room", "def"), ("Life Sap", ""))]
+        for seed in range(20):
+            _, frames = breach.fight(team, breach.herald("damnation"), "herald", seed=seed)
+            for stat in ("atk", "def"):
+                start = frames[0]["enemy"][stat]
+                self.assertLess(min(frame["enemy"][stat] for frame in frames), start)
 
     def test_multipliers(self):
         average = 7500 * (1 + 2.2) / 2  # one run emptied the first bar only, the other both
