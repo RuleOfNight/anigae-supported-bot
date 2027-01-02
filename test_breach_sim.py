@@ -84,6 +84,30 @@ class EveryPairTest(unittest.TestCase):
                 self.assertTrue(0 <= side.mana <= side.max_mana, state)
 
 
+class LuckTest(unittest.TestCase):
+    def outcomes(self, luck, seed=None):
+        cards = [engine.Card(name, "Neutral", {**STATS, "hp": 90000, "spd": speed}, "Lucky Coin") for name, speed in (("A", 400), ("B", 500))]
+        result, _ = breach.fight(cards[:1], cards[1], seed=seed, luck=luck)
+        log = result["log"]
+        return {(entry["round"], "team" if entry["attacker"] == "Team" else "boss"): "evaded" if entry["evaded"] else "crit" if entry["crit"] else ""
+                for entry in log}, log
+
+    def test_rounds_follow_the_script(self):
+        luck = {"team_crit": [1, 4], "team_evade": [2], "boss_crit": [1, 2, 3], "boss_evade": [3, 4], "fixed": True}
+        seen, log = self.outcomes(luck)
+        happened = {key: value for key, value in seen.items() if value}
+        self.assertEqual(happened, {(1, "team"): "crit", (1, "boss"): "crit", (2, "boss"): "evaded", (3, "boss"): "crit",
+                                    (3, "team"): "evaded", (4, "team"): "evaded"})  # an evaded attack cannot crit
+        self.assertGreater(len(seen), 30)
+        self.assertEqual(self.outcomes(luck)[1], log)  # the coins repeat too
+
+    def test_other_rounds_stay_random(self):
+        luck = {"team_crit": [1], "team_evade": [], "boss_crit": [], "boss_evade": [], "fixed": False}
+        runs = [self.outcomes(luck, seed)[0] for seed in range(20)]
+        self.assertEqual({run[1, "team"] for run in runs}, {"crit"})
+        self.assertGreater(len({tuple(run.items()) for run in runs}), 1)
+
+
 class BreachTest(unittest.TestCase):
     def enemy_start(self, phase, difficulty, tag):
         card = breach.herald("salvation")

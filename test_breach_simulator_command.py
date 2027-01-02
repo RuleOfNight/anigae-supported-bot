@@ -13,11 +13,12 @@ from PIL import Image
 from discord.components import _component_factory
 from discord.ext import commands
 
-from Commands import breach_battle_image, breach_battle_styles, breach_simulator
-from db_methods import cards
+from Commands import breach_battle_image, breach_battle_styles, breach_settings, breach_simulator
+from db_methods import cards, players
 
 
 UPLOADED_BANNER = breach_simulator.uploaded_banner  # replaced by a stub in the command tests
+GET_SETTINGS, SET_SETTINGS = players.get_breach_settings, players.set_breach_settings  # these too
 
 
 
@@ -58,19 +59,20 @@ class FakeCollection:
 class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.saved = {"phase": "Enraged"}
-        self.downloads, self.banners = [], {}
+        self.downloads, self.settings = [], {}
 
-        async def choose(user_id, _, style):
-            self.banners[user_id] = style
+        async def choose(user_id, _, changes):
+            self.settings.setdefault(user_id, {}).update(changes)
         for target in (
             patch.object(cards, "get_cards_collection", FakeCollection),
             patch.object(breach_simulator.guilds, "get_breach_boss_info", AsyncMock(side_effect=lambda _: self.saved)),
             patch.object(breach_simulator, "FRAME_SECONDS", 0),
             patch.object(breach_simulator, "uploaded_banner", lambda _: "https://cdn.example.com/banner.jpg"),
             patch.object(breach_simulator, "download_pictures", self.download),
-            patch.object(breach_simulator.players, "get_breach_banner", AsyncMock(side_effect=lambda user: self.banners.get(user))),
-            patch.object(breach_simulator.players, "set_breach_banner", choose),
-            patch.dict(breach_simulator._previews, clear=True),
+            patch.object(breach_settings, "download_pictures", self.download),
+            patch.object(players, "get_breach_settings", AsyncMock(side_effect=lambda user: dict(self.settings.get(user, {})))),
+            patch.object(players, "set_breach_settings", choose),
+            patch.dict(breach_settings._previews, clear=True),
         ):
             target.start()
             self.addCleanup(target.stop)
@@ -100,7 +102,7 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
 
         interaction.followup.send.side_effect = send
         cog = breach_simulator.BreachSimulator()
-        await cog.breach_sim.callback(cog, interaction, boss, team, **options)
+        await cog.breach_sim.callback(cog, interaction, team, boss, **options)
         interaction.response.defer.assert_awaited_once()
         return self.views
 
@@ -193,38 +195,142 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await styles("removed style", 60), {"panels", "blade"})
             self.assertEqual(await styles("any", 300), set(drawn))
 
-    async def test_battle_uses_the_setting_of_its_caller(self):
-        self.banners[7] = "lake"
+    async def test_battle_uses_the_settings_of_its_caller(self):
+        self.settings[7] = {"banner": "lake", "boss": "Kanade Tachibana", "difficulty": "hard", "phase": "Collapse"}
         with patch.object(breach_simulator, "build_banner", AsyncMock(return_value=io.BytesIO(PICTURE))) as build:
-            await self.run_command("A3 Kanade")
+            text = (await self.run_command("A3 Kanade", boss=None))[0]
+            self.assertIn("Kanade Tachibana", text)
+            self.assertIn("·  Hard  ·  Collapse", text)
             self.assertEqual(build.call_args.args[2], "lake")
-            self.banners = {8: "ink"}  # someone else's choice
-            await self.run_command("A3 Kanade")
+            text = (await self.run_command("A3 Kanade", boss="Vladilena", difficulty="medium", phase="Docile"))[0]
+            self.assertIn("Vladilena Milize", text)  # what the command says wins
+            self.assertIn("·  Medium  ·  Docile", text)
+            self.settings = {8: self.settings[7]}  # someone else's choice
+            self.assertIn("·  Medium  ·  Enraged", (await self.run_command("A3 Kanade"))[0])
             self.assertEqual(build.call_args.args[2], "default")
+        self.assertIn("Chưa có boss", (await self.run_command("A3 Kanade", boss=None))[0])
 
-    async def test_anyone_can_change_their_own_banner(self):
+    async def test_scripted_luck_repeats_the_battle(self):
+        self.settings[7] = {"luck": {"team_crit": [1], "boss_evade": [2], "team_evade": [1], "fixed": True}}
+        first = await self.run_command("A3 Kanade, A4 Priscilla")
+        self.assertIn("🎯 RNG: 💥 Team mình crit R1  ·  💨 Team mình né R1  ·  🌀 Boss né R2  ·  🔒", first[0])
+        self.assertTrue(any("Round 1 /" in text and "CRITICAL HIT" in text for text in first))
+        self.assertEqual(await self.run_command("A3 Kanade, A4 Priscilla"), first)
+        self.settings[7] = {"luck": {"fixed": False}}
+        self.assertNotIn("🎯", (await self.run_command("A3 Kanade"))[0])
+
+    def press(self, user=9):
+        return SimpleNamespace(user=SimpleNamespace(id=user, name="other"), followup=AsyncMock(), edit_original_response=AsyncMock(),
+                               response=SimpleNamespace(defer=AsyncMock(), send_modal=AsyncMock(), is_done=lambda: False))
+
+    async def open_menu(self):
+        press = self.press()
+        await breach_settings.SettingsButton().callback(press)
+        sent = press.followup.send.call_args.kwargs
+        self.assertTrue(sent["ephemeral"])
+        self.check_menu(sent["view"])
+        return sent["view"], sent["files"]
+
+    def check_menu(self, view):
+        view.to_components()
+        self.assertLessEqual(len(list(view.walk_children())), 40)
+
+    def selects(self, view):
+        return [item for item in view.walk_children() if isinstance(item, discord.ui.Select)]
+
+    async def pick(self, view, index, *values):
+        """Choose in one menu of the page, as Discord would, and return the edit that follows."""
+        press, select = self.press(), self.selects(view)[index]
+        select._values = list(values)
+        await select.callback(press)
+        self.check_menu(view)
+        return press.edit_original_response.call_args.kwargs
+
+    async def click(self, view, label):
+        press = self.press()
+        await next(item for item in view.walk_children()
+                   if isinstance(item, discord.ui.Button) and item.label == label).callback(press)
+        self.check_menu(view)
+        return press
+
+    def chosen(self, view):
+        return [[option.value for option in select.options if option.default] for select in self.selects(view)]
+
+    async def test_anyone_can_change_their_own_settings(self):
         await self.run_command("A3 Kanade")
         ids = [item.custom_id for item in self.last_view.walk_children() if isinstance(item, discord.ui.Button)]
         self.assertEqual(ids, ["breach_banner_setting"])  # still there when the battle is over
-        press = SimpleNamespace(user=SimpleNamespace(id=9, name="other"), response=AsyncMock(), followup=AsyncMock(),
-                                edit_original_response=AsyncMock())
-        await breach_simulator.BannerButton().callback(press)
-        sent = press.followup.send.call_args.kwargs
-        self.assertTrue(sent["ephemeral"])
-        self.assertNotIn("file", sent)
-        view = sent["view"]
-        self.assertEqual([option.value for option in view.select.options if option.default], ["default"])
-        self.assertEqual(len(view.select.options), len(breach_battle_styles.STYLES) + 2)
-        view.select._values = ["burn"]
-        await view._pick(press)
-        self.assertEqual(self.banners, {9: "burn"})
-        edited = press.edit_original_response.call_args.kwargs
-        edited["view"].to_components()
-        self.assertEqual([option.value for option in edited["view"].select.options if option.default], ["burn"])
+        view, files = await self.open_menu()
+        self.assertEqual((files, self.chosen(view)), ([], [["medium"], ["auto"], ["default"]]))
+        await self.pick(view, 0, "impossible")
+        await self.pick(view, 1, "Chaos")
+        edited = await self.pick(view, 2, "burn")
+        self.assertEqual(self.settings, {9: {"difficulty": "impossible", "phase": "Chaos", "banner": "burn"}})
+        self.assertEqual(self.chosen(view), [["impossible"], ["Chaos"], ["burn"]])
         self.assertEqual(Image.open(edited["attachments"][0].fp).size, (breach_battle_image.WIDTH, breach_battle_image.HEIGHT))
         downloads = len(self.downloads)
-        await breach_simulator.banner_preview("burn")
+        await breach_settings.banner_preview("burn")
         self.assertEqual(len(self.downloads), downloads)  # drawn once
+        await self.pick(view, 1, "auto")
+        self.assertIsNone(self.settings[9]["phase"])
+        view, files = await self.open_menu()  # opened again later
+        self.assertEqual((len(files), self.chosen(view)), (1, [["impossible"], ["auto"], ["burn"]]))
+
+    async def test_luck_menu(self):
+        view, _ = await self.open_menu()
+        await self.click(view, "RNG theo round")
+        await self.pick(view, 0, "10", "2", "1")
+        await self.pick(view, 1, "2")
+        await self.pick(view, 3, "1")  # the boss evades in round 1, so the team cannot crit there
+        luck = {"team_crit": [2, 10], "team_evade": [2], "boss_crit": [], "boss_evade": [1], "fixed": False}
+        self.assertEqual(self.settings[9]["luck"], luck)
+        self.assertEqual(self.chosen(view), [["2", "10"], ["2"], [], ["1"]])
+        await self.click(view, "Còn lại: Ngẫu nhiên")
+        self.assertTrue(self.settings[9]["luck"]["fixed"])
+        await self.pick(view, 0)  # nothing selected any more
+        self.assertEqual(self.settings[9]["luck"]["team_crit"], [])
+        await self.pick(view, 0, *map(str, range(1, 20)))
+        self.assertIn("R1-19", breach_settings.luck_text(self.settings[9]["luck"]))
+        await self.click(view, "Xóa hết RNG")
+        self.assertFalse(breach_settings.has_luck(self.settings[9]["luck"]))
+        await self.click(view, "Trận đấu")
+        self.assertEqual(len(self.selects(view)), 3)
+
+    async def test_boss_setting(self):
+        view, _ = await self.open_menu()
+        modal = (await self.click(view, "Đổi boss")).response.send_modal.call_args.args[0]
+        modal.to_dict()
+
+        async def enter(text):
+            modal.field._value = text
+            await modal.on_submit(self.press())
+            self.check_menu(view)
+            return self.settings.get(9, {}).get("boss")
+        self.assertIsNone(await enter("Nobody"))
+        self.assertIn("Không tìm thấy boss", view.status)
+        self.assertEqual(await enter(" vladilena "), "Vladilena Milize")
+        self.assertEqual(await enter("damnation"), "Herald Of Damnation")
+        self.assertEqual(await enter("Nobody"), "Herald Of Damnation")  # a typo keeps the old one
+        self.assertEqual(breach_settings.BossModal(view).field.default, "Herald Of Damnation")
+        self.assertIsNone(await enter(""))
+
+    def test_broken_settings_fall_back(self):
+        empty = breach_settings.clean_settings({})
+        self.assertEqual(breach_settings.clean_settings({"difficulty": "x", "phase": "y", "banner": "z", "boss": "",
+                                                         "luck": {"team_crit": [0, 99, "a"], "other": [1]}}), empty)
+        self.assertEqual(breach_settings.rounds_text([1, 2, 3, 7, 9, 10]), "R1-3, R7, R9-10")
+
+    async def test_settings_are_stored_per_player(self):
+        collection = SimpleNamespace(update_one=AsyncMock(), find_one=AsyncMock(
+            return_value={"breach_banner": "ink", "breach_sim": {"boss": "Kanade"}}))
+        with patch.object(players, "get_players_collection", lambda: collection):
+            await SET_SETTINGS(5, "me", {"banner": "lake", "difficulty": "hard"})
+            self.assertEqual(await GET_SETTINGS(5), {"banner": "ink", "boss": "Kanade"})
+            collection.find_one.return_value = None
+            self.assertEqual(await GET_SETTINGS(5), {"banner": None})
+        collection.update_one.assert_awaited_once_with(
+            {"discord_id": 5}, {"$set": {"breach_banner": "lake", "breach_sim.difficulty": "hard"},
+                                "$setOnInsert": {"discord_name": "me"}}, upsert=True)
 
     async def test_setting_button_survives_a_restart(self):
         bot = commands.Bot("!", intents=discord.Intents.none())
@@ -354,8 +460,9 @@ class BreachSimulatorCommandTest(unittest.IsolatedAsyncioTestCase):
         await bot.load_extension("Commands.breach_simulator")
         command = bot.tree.get_command("breach_sim")
         payload = command.to_dict(bot.tree)
-        self.assertEqual([option["name"] for option in payload["options"] if option.get("required")], ["boss", "team"])
-        self.assertTrue(payload["options"][0]["autocomplete"])
+        self.assertEqual([option["name"] for option in payload["options"] if option.get("required")], ["team"])
+        self.assertTrue(payload["options"][1]["autocomplete"])
+        self.assertIsNotNone(bot.tree.get_command("breach_settings"))
         self.assertTrue(all(len(option["description"]) <= 100 for option in payload["options"]))
 
 

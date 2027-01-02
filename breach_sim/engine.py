@@ -206,10 +206,11 @@ class Battle:
     """`rolls(kind, attacker)` returns whether "evade" or "crit" happens; tests script it."""
 
     def __init__(self, player: Side, enemy: Side, rng: random.Random | None = None, rolls=None,
-                 narrator=None):
+                 narrator=None, luck: dict | None = None):
         self.player, self.enemy = player, enemy
         self.rng = rng or random.Random()
-        self.rolls = rolls or self._roll
+        self.luck = luck
+        self.rolls = rolls or (self._scripted if luck else self._roll)
         self.round = 0
         self.statuses_blocked = False  # Recoil keeps every other status out
         self.cursed = False
@@ -226,6 +227,14 @@ class Battle:
             return self.rng.random() < attacker.crit
         target = self.enemy if attacker is self.player else self.player
         return self.rng.random() < target.evasion or self._smoked(attacker)
+
+    def _scripted(self, kind: str, attacker: Side) -> bool:
+        """`luck` lists rounds under team_crit, team_evade, boss_crit and boss_evade; "fixed" denies both in the others."""
+        own, other = ("team", "boss") if attacker is self.player else ("boss", "team")
+        evaded, crit = self.round in self.luck[f"{other}_evade"], self.round in self.luck[f"{own}_crit"]
+        if evaded or crit:
+            return evaded if kind == "evade" else crit
+        return not self.luck["fixed"] and self._roll(kind, attacker)
 
     def _smoked(self, source: Side) -> bool:
         return source.smoke > 0 and self.rng.random() < 0.5

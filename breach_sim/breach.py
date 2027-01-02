@@ -223,8 +223,11 @@ def _apply_blessing(blessing: str, player: engine.Side) -> None:
 def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", difficulty: str = "medium",
           team_name: str = "Team", emoji=lambda talent: "", seed: int | None = None,
           gambit: str | None = None, curse: str | None = None, blessing: str | None = None,
-          herald_stacks: int = 0) -> tuple[dict, list[dict]]:
-    """One battle: its result, and the frames of the message AniGame would show. Four cards are a Tag Battle."""
+          herald_stacks: int = 0, luck: dict | None = None) -> tuple[dict, list[dict]]:
+    """One battle: its result, and the frames of the message AniGame would show. Four cards are a Tag Battle.
+
+    `luck` scripts crits and evades, see engine.Battle; when it is fixed, all other chances repeat too.
+    """
     engine.check_cards(team, enemy)
     tag = len(team) == 4
     if gambit == SOLO_ONLY and tag:
@@ -245,8 +248,10 @@ def fight(team: list[engine.Card], enemy: engine.Card, phase: str = "chaos", dif
         _apply_curse(curse, player_side, enemy_side)
     if phase == "herald":
         enemy_side.shields, herald_stacks = HERALD_SHIELDS, 0
+    if luck and luck["fixed"] and seed is None:
+        seed = 0
     narrator = Narrator(emoji)
-    result = engine.Battle(player_side, enemy_side, random.Random(seed), narrator=narrator).run()
+    result = engine.Battle(player_side, enemy_side, random.Random(seed), narrator=narrator, luck=luck).run()
     result["credit_each"] = round(_credit(result["bars"], result["rounds"], difficulty, tag, herald_stacks))
     return result, narrator.frames
 

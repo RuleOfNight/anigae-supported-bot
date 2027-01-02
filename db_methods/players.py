@@ -379,12 +379,14 @@ async def decrement_all_premium_days():
 # ------------------
 
 
-async def get_breach_banner(discord_id) -> str | None:
-    """Banner style chosen for /breach_sim, None if never chosen."""
-    player = await get_players_collection().find_one({"discord_id": discord_id}, {"breach_banner": 1})
-    return (player or {}).get("breach_banner")
+async def get_breach_settings(discord_id) -> dict:
+    """What a player saved for /breach_sim: boss, difficulty, phase, luck and banner, as far as chosen."""
+    player = await get_players_collection().find_one({"discord_id": discord_id}, {"breach_sim": 1, "breach_banner": 1}) or {}
+    return {**(player.get("breach_sim") or {}), "banner": player.get("breach_banner")}
 
 
-async def set_breach_banner(discord_id, discord_name, style: str) -> None:
+async def set_breach_settings(discord_id, discord_name, changes: dict) -> None:
+    """Save some of those settings. The banner keeps the field it had before the others existed."""
+    fields = {"breach_banner" if key == "banner" else f"breach_sim.{key}": value for key, value in changes.items()}
     await get_players_collection().update_one(
-        {"discord_id": discord_id}, {"$set": {"breach_banner": style}, "$setOnInsert": {"discord_name": discord_name}}, upsert=True)
+        {"discord_id": discord_id}, {"$set": fields, "$setOnInsert": {"discord_name": discord_name}}, upsert=True)
